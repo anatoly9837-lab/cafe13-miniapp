@@ -432,6 +432,8 @@ var SLOVA = {
     'problem.fix': 'Доработка',
     'problem.title': 'Доработка',
     'problem.from': 'Экран «{title}» · {version}',
+    'problem.screen.home': 'Клуб',                                 // R12: слово вкладки (js/21 TABS), второе решение координатора в #1157
+    'problem.screen.guest': 'Услуги',
     'problem.text.label': 'Что доработать',
     'problem.text.note': 'Что нажали, что увидели и чего ждали.',
     'problem.shotNote': 'До трёх снимков экрана.',

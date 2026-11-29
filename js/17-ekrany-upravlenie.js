@@ -827,13 +827,18 @@ var PRB_MAX = 4000;
 function mayProblem() { return LIVE && !TEST.on && (grant('art_director') || grant('ops_director')); }
 // версия клиента для сервера — ТОЛЬКО `v` и число из начала VERSION («v249»), не вся строка (в ней название и дата)
 function clientVersion() { var m = /^v[0-9]{1,6}(?=\s|$)/.exec(VERSION); return m ? m[0] : ''; }
-// R12 (Cafe13KPG#1157): название экрана для формы. Первым — слово словаря `problem.screen.<ключ>`: у teaMaster и
-// teaBookReq TITLES — геттер имени из шапки (данные, Д6), у home/guest шапки-слова нет вовсе. Пустое или из пробелов
-// слово не годится (иначе «Экран « »») — идём дальше: TITLES, и последней страховкой сам ключ — для экрана вне каталога
+// R12 (Cafe13KPG#1157, второе решение координатора в #1157): шапка и форма РАЗВЕДЕНЫ. Шапке имя нужно — геттеры TITLES
+// teaMaster/teaBookReq отдают имя мастера/гостя (js/22); форма их НЕ читает: имя живого человека уехало бы в замечание.
+// Форма берёт СТАТИЧЕСКОЕ: слово PRB_SLOVO (название = слово навигации, js/21 TABS), затем только ЗНАЧЕНИЯ TITLES
+// (не геттеры). Пустое/из пробелов не годится. Иначе ключ — для экрана вне каталога; bar, teaReq, teaMaster,
+// teaBookReq пока на этой страховке — их называет дизайнер
+var PRB_SLOVO = { home: 'problem.screen.home', guest: 'problem.screen.guest', calendar: 'calendar.title' };
 function prbTitle(k) {
-  var d = SLOVA[LANG], w = 'problem.screen.' + k;
-  var s = d && Object.prototype.hasOwnProperty.call(d, w) && typeof d[w] === 'string' ? d[w].trim() : '';
-  return s || (typeof TITLES[k] === 'string' ? TITLES[k].trim() : '') || k;
+  var w = Object.prototype.hasOwnProperty.call(PRB_SLOVO, k) ? PRB_SLOVO[k] : '', s = w ? slovo(w) : '';
+  s = s === w ? '' : s.trim();   // slovo без слова отдаёт сам ключ словаря
+  var d = s ? null : Object.getOwnPropertyDescriptor(TITLES, k);
+  if (d && 'value' in d && typeof d.value === 'string') s = d.value.trim();
+  return s || k;
 }
 // R11: видна по праву, не на экранах входа и не на самой форме; экран вне WIRED — кнопки нет
 function fixShown() { return mayProblem() && !bare() && current !== 'problem' && !closed('problem'); }
@@ -885,7 +890,7 @@ Object.assign(SCREENS, {
     if (PRB.sent) return '<div class="card"><div class="col"><b>' + esc(slovo('problem.sent')) + '</b>' +
         '<span class="small">' + esc(slovo('problem.sentNote')) + '</span></div></div>' +
       '<button type="button" class="btn quiet" data-action="prb-back">' + esc(slovo('problem.back')) + '</button>';
-    // R12 (Д6): название — prbTitle (словарь, затем статическая TITLES), не из шапки (шапка бывает данными: имя мастера, название бизнеса)
+    // R12 (Д6): название — prbTitle (статическое: словарь, значения TITLES без геттеров), не из шапки (шапка бывает данными: имя мастера, название бизнеса)
     var from = slovo('problem.from', { title: prbTitle(PRB_FROM.s), version: clientVersion() });
     return '<span class="small">' + esc(from) + '</span>' +
       '<div class="mf">' +
