@@ -674,9 +674,12 @@ function manageBlock(e) {
 var EVN_BUSY = false;      // создание в пути: второе нажатие молчит
 var EVN_ERR = '';          // чем кончилась неудачная попытка — текст на форме
 
+// Перечень — тот же, что у сервера (`_may_create`, cafe13-api events.py): art_director там есть (Cafe13KPG#588);
+// curator снят вместе с сервером (№120, api#246): роль направления не даёт права на общую афишу — куратор бара
+// заводил мероприятия клуба и становился их организатором. Выкладывать вместе с api#246
 function mayCreateEvent() {
   return LIVE && (grant('admin') || grant('director') || grant('staff') ||
-                  grant('head') || grant('curator') ||
+                  grant('head') || grant('art_director') ||
                   DATA.role === 'organizer' || DATA.role === 'partner');
 }
 /* «Свои мероприятия» — шире, чем «завести»: мастер правит и смотрит свои, но не заводит (слово владельца
@@ -1117,7 +1120,7 @@ function afishaHome() {
    miniapp#508, 661cfbb). Закрытый экран (нет в карте или не true) в живом: блока «Фото» в форме нет, `photo_ids` не уходит. Показ снимков на карточке от флага не зависит: нет `photos` в
    ответе — блока нет (F5). Вне Telegram (витрина, опись) блок виден везде и в сеть не ходит. */
 // экрана нет в карте — он закрыт: fotoOn ждёт строгое true, новая форма с загрузкой открывается только строкой здесь
-var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true };
+var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true, problem: true };   // problem — #1152, POST /problems берёт photo_ids (api db6dbbd)
 function fotoOn(form) { return FOTO_ON[form] === true; }
 var FOTO_URL = { up: function () { return '/photos'; }, del: function (id) { return '/photos/' + id + '/delete'; } };
 var FOTO_MAX = 3, FOTO_IN_MAX = 8 * 1024 * 1024, FOTO_SIDE = 1600, FOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -1142,19 +1145,21 @@ function fotoBody(form, body) { if (LIVE && fotoOn(form) && FOTO[form]) body.pho
 function fotoDone(form) { delete FOTO[form]; }
 /* Блок «Фото» формы (masterApply.md P1–P9). addWord / frozenWord — слова экрана, которые зовущий берёт из словаря
    сам: признаки рецепта (`v-oblasti … eventNew 'foto.add'`, `… eventEdit 'foto.frozen'`) считают ключ в теле экрана.
-   frozenWord задан — событие согласовано (eventEdit.md): кадры без действий, F6 вместо кнопок. */
-function fotoBlock(form, addWord, frozenWord) {
+   frozenWord задан — событие согласовано (eventEdit.md): кадры без действий, F6 вместо кнопок.
+   noteWord задан — своя строка под «Фото» вместо общей и БЕЗ «Сделать первым» (рецепт problem/problem.md Д3: снимки
+   замечания не показываются альбомом, первого среди них нет). */
+function fotoBlock(form, addWord, frozenWord, noteWord) {
   if (!fotoForm(form)) return '';
   var b = FOTO[form] || fotoOf(form, null, []), n = b.list.length;
   if (frozenWord) return '<div class="card"><div class="col"><span class="label">' + esc(slovo('foto.label')) + '</span>' +
     teaAlbum(b.list, null, true) + '<span class="small">' + esc(frozenWord) + '</span></div></div>';
   var squeezed = b.list.some(function (f) { return f.squeezed; });
   return '<div class="card"><div class="col"><span class="label">' + esc(slovo('foto.label')) + '</span>' +
-    '<span class="small">' + esc(slovo('foto.note')) + '</span>' +
+    '<span class="small">' + esc(noteWord || slovo('foto.note')) + '</span>' +
     teaAlbum(b.list, function (f, i) {
       return '<div class="album-cap">' + (f.loading ? '<span class="small">' + esc(slovo('foto.loading')) + '</span>' : '') +
         '<button type="button" class="btn quiet mini" data-action="foto-del:' + form + ':' + f.k + '">' + esc(slovo('foto.del')) + '</button>' +
-        (i ? '<button type="button" class="btn quiet mini" data-action="foto-first:' + form + ':' + f.k + '">' + esc(slovo('foto.first')) + '</button>' : '') +
+        (i && !noteWord ? '<button type="button" class="btn quiet mini" data-action="foto-first:' + form + ':' + f.k + '">' + esc(slovo('foto.first')) + '</button>' : '') +
       '</div>';
     }, true) +
     (squeezed ? '<span class="small">' + esc(slovo('foto.squeezed')) + '</span>' : '') +
@@ -1186,7 +1191,7 @@ function fotoShrink(file) {
 }
 // набранное в полях формы снимается ДО перерисовки: экраны рисуют поля из своего состояния, а не из DOM
 var FOTO_GRAB = { eventNew: function () { grabForm(EVENT_FIELDS); }, eventEdit: function () { editGrab(); },
-                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); } };
+                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); }, problem: function () { prbGrab(); } };
 function fotoRedraw(form) { if (current !== form) return; if (FOTO_GRAB[form]) FOTO_GRAB[form](); render(); }
 // кнопки кадра: `foto-del:<экран>:<номер кадра>`, `foto-first:…` (doAction в js/21 режет первое двоеточие)
 function fotoAction(a, arg) {
