@@ -16445,11 +16445,11 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-imya (Cafe13KPG#1157, второе решение координатора в #1157): шапка teaMaster/teaBookReq — имя мастера/гостя (геттеры TITLES,
   // js/22), а R12 формы его НЕ берёт (Д6): различимое имя на экране, кнопка R11, отправка в подменённый сервер — имени нет ни
-  // в тексте формы, ни в теле POST (screen, text); на его месте ключ (страховка до слова дизайнера). Контроль: шапка
+  // в тексте формы, ни в теле POST (screen, text); на его месте слово рецепта problem.md (miniapp#540), в screen — ключ. Контроль: шапка
   // этого экрана имя ПОКАЗЫВАЕТ — иначе проба ничего не различает. Вернуть TITLES в prbTitle → красное
   if (part(2)) try {
     const n = 'problem-imya', NAME = 'Зиновий-Проба';
-    for (const scr of ['teaMaster', 'teaBookReq']) {
+    for (const [scr, slovoR12] of [['teaMaster', 'Чайный мастер'], ['teaBookReq', 'Бронь церемонии']]) {
       const o = { problems: () => json(201, { id: 12, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
       const s = await prbOpen(prbMe(['art_director']), o);
       const head = await s.p.evaluate(([k, nm]) => {
@@ -16461,7 +16461,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       const v = await prbView(s), ver = (await prbVer(s)).split(' ')[0];
       if (v.cur !== 'problem' || v.field === null) { bad.push(`${n}: с «${scr}» R11 открыла «${v.cur}» без поля`); await s.ctx.close(); continue; }
       if (v.text.includes(NAME)) bad.push(`${n}: в форме с «${scr}» имя человека «${NAME}» (R12 из шапки, Д6)`);
-      if (!v.text.includes(`Экран «${scr}» · ${ver}`)) bad.push(`${n}: R12 с «${scr}» не «Экран «${scr}» · ${ver}» (ключ-страховка до слова дизайнера)`);
+      if (!v.text.includes(`Экран «${slovoR12}» · ${ver}`)) bad.push(`${n}: R12 с «${scr}» не «Экран «${slovoR12}» · ${ver}» (слово рецепта problem.md)`);
       await s.p.fill('#prb-text', 'Проба без имени');
       await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
       const raw = (o.posts || [])[0] || '', { b } = prbBody(raw);

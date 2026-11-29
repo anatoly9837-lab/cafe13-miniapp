@@ -434,6 +434,10 @@ var SLOVA = {
     'problem.from': 'Экран «{title}» · {version}',
     'problem.screen.home': 'Клуб',                                 // R12: слово вкладки (js/21 TABS), второе решение координатора в #1157
     'problem.screen.guest': 'Услуги',
+    'problem.screen.bar': 'Меню',                                  // R12: слова рецепта problem.md (таблица «Название экрана в R12», miniapp#540)
+    'problem.screen.teaMaster': 'Чайный мастер',
+    'problem.screen.teaReq': 'Согласование карточки мастера',
+    'problem.screen.teaBookReq': 'Бронь церемонии',
     'problem.text.label': 'Что доработать',
     'problem.text.note': 'Что нажали, что увидели и чего ждали.',
     'problem.shotNote': 'До трёх снимков экрана.',

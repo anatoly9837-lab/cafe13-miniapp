@@ -50,7 +50,7 @@ const DANN = 'ДАННЫЕ-ШАПКИ';
 R(`TEA.card = { name: ${JSON.stringify(DANN)} }; TBQ.list = [{ id: 1, guest: ${JSON.stringify(DANN)} }]; param = 1;`);
 // ждут слова дизайнера (второе решение координатора в #1157): ключ-страховка им пока разрешена, данные шапки — нет. Слово пришло →
 // ключ отсюда убрать, иначе прибор скажет «устарел»
-const ZHDUT = ['bar', 'teaReq', 'teaMaster', 'teaBookReq'];
+const ZHDUT = [];   // bar, teaReq, teaMaster, teaBookReq получили слова рецептом problem.md (miniapp#540)
 if (ZHDUT.some(k => !named.includes(k))) fail('экрана из ZHDUT нет среди экранов с кнопкой — список устарел, прибор не судит');
 const judgeTitles = () => named.map(k => {
   const t = R(`prbTitle(${JSON.stringify(k)})`);
@@ -95,6 +95,7 @@ if (self) {
     [['teaMaster', 'teaBookReq'].every(k => d.some(x => x.includes('«' + k + '»') && x.includes(DANN))), 'подлог «форма читает TITLES с геттерами» — имя мастера и гостя в R12'],
     [z === 'zzz', 'выдуманный ключ zzz → в форме сам ключ, без падения (получено «' + z + '»)'],
     [e === 'home', 'слово и TITLES из пробелов → ключ, не пустое (получено «' + e + '»)'],
+    ...['bar', 'teaReq', 'teaMaster', 'teaBookReq'].map(k => [swap(k, undefined, judgeTitles).some(x => x.includes('«' + k + '»: в форме ключ')), 'подлог «снято слово problem.screen.' + k + '» → в форме ключ']),
   ];
   for (const [okm, m] of marks) console.log((okm ? '✓ ' : '✗ ') + m + ' — ' + (okm ? 'как предсказано' : 'НЕ как предсказано'));
   const ok = marks.every(x => x[0]);
@@ -105,5 +106,5 @@ const bad = judge(server, ver).concat(judgeTitles());
 for (const b of bad) console.log('✗ ' + b);
 console.log(bad.length ? `КРАСНОЕ: ${bad.length}` :
   `ЗЕЛЁНОЕ: ${withFix.length} экранов с кнопкой — все в списке сервера (${server.size}); client_version «${ver}» по образцу ${vm_[1]}; ` +
-  `R12: ${named.length - ZHDUT.length} словом, ${ZHDUT.length} ключом до слова дизайнера (${ZHDUT.join(', ')}), данных шапки нет; служебные ${SLUZH.join(', ')} вне суда`);
+  `R12: ${named.length - ZHDUT.length} словом, ${ZHDUT.length} ключом до слова дизайнера${ZHDUT.length ? ' (' + ZHDUT.join(', ') + ')' : ''}, данных шапки нет; служебные ${SLUZH.join(', ')} вне суда`);
 process.exit(bad.length ? 1 : 0);

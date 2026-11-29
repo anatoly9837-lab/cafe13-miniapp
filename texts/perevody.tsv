@@ -1882,3 +1882,6 @@ problem.fix	Доработка	Improve	ปรับปรุง	ပြင်ဆ�
 problem.from	Экран «{title}» · {version}	Screen «{title}» · {version}	หน้าจอ «{title}» · {version}	မျက်နှာပြင် «{title}» · {version}	js/00-slova.js:434		машинный
 problem.back	Вернуться к экрану	Back to the screen	กลับไปที่หน้าจอ	မျက်နှာပြင်သို့ ပြန်သွားရန်	js/00-slova.js:445		машинный
 problem.noFrom	Откройте доработку кнопкой в шапке нужного экрана.	Open improvements with the button in the header of the screen you mean.	เปิดการปรับปรุงด้วยปุ่มที่ส่วนหัวของหน้าจอที่ต้องการ	လိုချင်သော မျက်နှာပြင်၏ ခေါင်းစီးရှိ ခလုတ်ဖြင့် ပြင်ဆင်ချက်ကို ဖွင့်ပါ။	js/00-slova.js:449		машинный
+problem.screen.bar	Меню	Menu	เมนู	မီနူး	js/00-slova.js:437		машинный
+problem.screen.teaReq	Согласование карточки мастера	Master card approval	การอนุมัติการ์ดมาสเตอร์	မာစတာကတ် အတည်ပြုခြင်း	js/00-slova.js:439		машинный
+problem.screen.teaBookReq	Бронь церемонии	Ceremony booking	การจองพิธี	အခမ်းအနား ကြိုတင်စာရင်းသွင်းမှု	js/00-slova.js:440		машинный
