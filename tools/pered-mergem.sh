@@ -663,11 +663,14 @@ verdict 'screens.html равна пересборке из входов дере
 step '18. самопроверки приборов — --самопроверка каждого (приговор)'
 SP_PRIBORY='api-roles.cjs bez-zova.py catalog.py check-opis.py check-recepty.py check-sostav.py imena-ascii.py klient.cjs klient.py pered-pokazom.cjs pometki-do-sborki.py recepty-index.py reestr-oblika.py sverka-razmetki.py sverka-recepta.py svyaz-kadrov.py teksty.py v-oblasti.py uborka.cjs'
 SP_V_SHAGE_5='check-stages.py'
+# fix-ekrany.cjs (#1152б): самопроверке нужен problems.py сервера БОЯ — его достаёт шаг 22 (curl /health → gh api),
+# там же она и судится; здесь её не зовём, но в перечне она есть — выпадет или появится лишняя, перечень покраснеет
+SP_V_SHAGE_22='fix-ekrany.cjs'
 SP_ZHDUT_GIT=''
 not_done18=''
 sp_t0=$(date +%s%3N)
 sp_nashli=$(cd "$T/tools" && grep -lF -- '--самопроверка' *.py *.cjs 2>/dev/null | sort)
-sp_zhdali=$(printf '%s\n' $SP_PRIBORY $SP_V_SHAGE_5 $SP_ZHDUT_GIT | sort)
+sp_zhdali=$(printf '%s\n' $SP_PRIBORY $SP_V_SHAGE_5 $SP_V_SHAGE_22 $SP_ZHDUT_GIT | sort)
 if [ "$sp_nashli" != "$sp_zhdali" ]; then
     echo "КРАСНОЕ: перечень самопроверок разошёлся с деревом —" \
          "лишние в дереве: $(comm -23 <(echo "$sp_nashli") <(echo "$sp_zhdali") | tr '\n' ' ')" \
@@ -699,7 +702,7 @@ for p in $SP_PRIBORY; do
                     [ "$rc_total" -eq 0 ] && rc_total=2;;
     esac
 done
-echo "шаг 18: прогнано $(echo $SP_PRIBORY | wc -w), $SP_V_SHAGE_5 — в шаге 5, не гонял $(echo $SP_ZHDUT_GIT | wc -w); $(( $(date +%s%3N) - sp_t0 )) мс"
+echo "шаг 18: прогнано $(echo $SP_PRIBORY | wc -w), $SP_V_SHAGE_5 — в шаге 5, $SP_V_SHAGE_22 — в шаге 22, не гонял $(echo $SP_ZHDUT_GIT | wc -w); $(( $(date +%s%3N) - sp_t0 )) мс"
 
 # ── 19. тексты ↔ таблица переводов (приговор) — шаг 41 плана, слово владельца 26.11.2026 ──
 # ⚠ Регламент «добавили текст — перевели в таблице» без этого шага был бы пожеланием: правило, которое

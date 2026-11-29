@@ -162,10 +162,10 @@ img { max-width: 100%; }
   font-weight: 400;
   letter-spacing: 0;
   /* Д7 (#1152, рецепт problem.md): рядом с «Доработкой», балансом и кошельком заголовку ≈ 112 px — не уходит под
-     кнопки (min-width: 0), не больше двух строк, дальше многоточие; высота шапки 58 px та же */
+     кнопки (min-width: 0); не больше двух строк, дальше многоточие — носителем .clamp2 (js/21, title.className),
+     а не своим правилом усечения (check-sostav: усечение только у носителей); высота шапки 58 px та же */
   min-width: 0;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
-  overflow: hidden; text-overflow: ellipsis; line-height: 1.2;
+  line-height: 1.2;
 }
 
 /* Водяной знак (кадр E53): по центру окна, вне потока — прокрутка его не двигает;

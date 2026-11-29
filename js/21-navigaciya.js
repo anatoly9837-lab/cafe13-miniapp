@@ -462,7 +462,7 @@ function render() {
       // шаг 42 (рецепт 42/teaReq.md): заголовок согласования — имя мастера
       : current === 'teaReq' && typeof tqById === 'function' && tqById(param) ? tqById(param).card.name
       : TITLES[current] || 'Café XIII';
-    title.className = 'wordmark plain';
+    title.className = 'wordmark plain clamp2';   // Д7: две строки носителем усечения .clamp2
   }
   var right = document.getElementById('bar-right');
   if (right) right.innerHTML = barRight();
