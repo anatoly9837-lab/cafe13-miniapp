@@ -357,13 +357,30 @@ var BACK = {
     // 0.1 «Путь мастера»: «назад» — на «Клуб». На бар — только с самого бара и только пока он не заморожен:
     // в живом прежнее «всё, что не главная, — бар» уводило с ЛЮБОГО экрана рамки (кошелёк в шапке есть везде)
     // на замороженный «Бар» и звало его ручки (/directions, /bar/menu) — замер frontend-upravlenie 05.11.2026
-    return TOPUP.from === 'bar' && !frozen('bar') ? 'bar' : 'home';
+    return topupUp();
   },
   barMoney: function () { return BOOK.from; },
   barDay: function () { return LIVE ? DAY.from : homeOf(); },
   // съёмка открывается и с бара, и из кабинета куратора — «назад» зависит от роли
   barShot: function () { return DATA.role === 'curator' ? 'curator' : 'barQueue'; }
 };
+// чистая часть «назад» пополнения: её же спрашивает подсветка вкладки (tabOf), не сбрасывая TUP
+function topupUp() { return TOPUP.from === 'bar' && !frozen('bar') ? 'bar' : 'home'; }
+/* Cafe13KPG#209: на вложенном экране отмечена вкладка, к которой ведёт цепочка «назад» — та же карта BACK, что
+   у кнопки, а не второй перечень родителей. Без этого `t[0] === current` гасил отметку на всех вложенных экранах:
+   ни одна вкладка не несла aria-current. Шаг цепочки состояния не трогает (topup — своей чистой частью).
+   Цепочка не дошла до вкладки за 8 шагов или замкнулась — не отмечено ничего, как прежде. */
+function tabOf(keys) {
+  var s = current, seen = {};
+  for (var i = 0; i < 8 && s && !seen[s]; i++) {
+    if (keys.indexOf(s) >= 0) return s;
+    seen[s] = 1;
+    var b = s === 'topup' ? topupUp() : BACK[s];
+    if (typeof b === 'function') b = b();
+    s = b && typeof b === 'object' ? b.s : b || homeOf();
+  }
+  return null;
+}
 function goBack() { var b = backTo(); if (b && typeof b === 'object') go(b.s, b.p); else go(b); }
 function backTo() {
   var b = BACK[current];
@@ -408,7 +425,7 @@ function render() {
   RENDERED = here;
   // полоса просмотра — и на экране входа, когда бог смотрит ЧУЖИМИ глазами: человек без членства теперь стартует на
   // просьбе (0.1), и без полосы владелец не видел бы, чьими глазами смотрит, и не вышел бы из просмотра
-  view.innerHTML = (bare() && !(TEST.on && TEST.as) ? '' : testStrip()) + (PROTO[current] || !LIVE && MS_DEMO[current] ? protoStrip() : '') +
+  view.innerHTML = (bare() && !(TEST.on && TEST.as) ? '' : testStrip()) + meStrip() + (PROTO[current] || !LIVE && MS_DEMO[current] ? protoStrip() : '') +
     SCREENS[frozen(current) ? 'frozen' : LIVE && !WIRED[current] && !PROTO[current] ? 'soon' : current](param);
   // вход на замороженный экран гаснет ПО СВОЙСТВУ, а не перечнем кнопок: любой [data-go] туда
   // (Cafe13KPG#510); облик — общий .btn[disabled]
@@ -456,8 +473,9 @@ function render() {
   var list = bare() ? [] : tabList();
   tabs.hidden = !list.length;
   document.body.classList.toggle('no-tabs', !list.length);
+  var at = tabOf(list.map(function (t) { return t[0]; }));
   tabs.innerHTML = list.map(function (t) {
-    var on = t[0] === current;
+    var on = t[0] === at;
     // замороженная вкладка — серая и не нажимается, а не спрятана (буква владельца, Cafe13KPG#510)
     return '<button type="button" data-go="' + t[0] + '"' + (on ? ' aria-current="page"' : '') +
       (closed(t[0]) ? ' disabled aria-disabled="true"' : '') + '>' +
@@ -928,14 +946,17 @@ function doAction(a) {
     if (a === 'book-retry') { bookLoad(); render(); return; }
     if (a === 'test-health') { loadHealth(); render(); return; }
     if (a === 'day-reload') { loadDay(); render(); return; }
-    if (a === 'test-on' && isGod()) { switchTo(true, null); loadPeople(); return; }
-    if (a === 'test-as' && isGod() && TEST.on && TEST.people) {
+    // вход и «Выбрать другого» — одно: открыть список, экран не переключать (#408)
+    if ((a === 'test-on' || a === 'test-pick') && isGod() && !TEST.busy) { TEST.pick = true; loadPeople(); render(); return; }
+    if (a === 'test-cancel') { TEST.pick = false; if (!TEST.on) TEST.people = null; render(); return; }
+    if (a === 'test-as' && isGod() && TEST.pick && TEST.people) {
       var who = TEST.people.filter(function (x) { return String(x.id) === arg; })[0];
       if (who) switchTo(true, who);
       return;
     }
-    if (a === 'test-self' && TEST.on) { switchTo(true, null); loadPeople(); return; }
     if (a === 'test-off' && TEST.on) { switchTo(false, null); return; }
+    // Cafe13KPG#455: свежий /me с другими правами — применить по нажатию и начать с домашнего экрана
+    if (a === 'me-apply' && ME_NEW) { var nm = ME_NEW; applyMe(nm); if (!TEST.on) SELF = nm.roles; go(homeOf()); return; }
     if (a.slice(0, 2) === 'b-') {
       if (BOOK.busy) return;
       bookGrab();
