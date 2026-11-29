@@ -16118,12 +16118,14 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   // Право — ровно author_role сервера: art_director | ops_director; admin и вход чужими глазами — нет (сервер 403 обоим).
   const PRB_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const prbMe = roles => { const p = clone(OWNER); p.roles = roles.map(role => ({ role, direction_id: null })); return p; };
-  // o.problems — ответ на POST /problems (функция тела → ответ, или Promise); o.posts — тела, ушедшие на /problems
+  // o.problems — ответ на POST /problems (функция тела → ответ, или Promise); o.posts — тела, ушедшие на /problems;
+  // o.upGate — Promise, до которого висит POST /photos
   const prbApi = o => q => {
     const u = q.url().replace(/^https?:\/\/[^/]+/, '');
     if (q.method() === 'POST' && u === '/photos') {
       const id = 500 + (o.up = (o.up || 0) + 1);
-      return json(201, { id, url: '/photos/' + id + '/' + 'cd'.repeat(16) + '.jpg', width: 1, height: 1, bytes: 70, sha256: 'ab'.repeat(32), squeezed: false });
+      const r = json(201, { id, url: '/photos/' + id + '/' + 'cd'.repeat(16) + '.jpg', width: 1, height: 1, bytes: 70, sha256: 'ab'.repeat(32), squeezed: false });
+      return o.upGate ? o.upGate.then(() => r) : r;   // o.upGate — держит загрузку снимка, пока случай не отпустит
     }
     if (/^\/photos\/\d+\//.test(u)) return { status: 200, contentType: 'image/png', body: PRB_PNG };
     if (q.method() === 'POST' && /^\/photos\/\d+\/delete$/.test(u)) { (o.dels = o.dels || []).push(u); return json(200, {}); }
@@ -16242,6 +16244,33 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     const left = await s.p.evaluate(() => ({ t: PRB.text, f: !!FOTO.problem }));
     if (left.t !== '' || left.f) bad.push(`${n}: после 201 форма не очищена (${JSON.stringify(left)})`);
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+    await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-gruzitsya: пока снимок грузится, кнопки «Отправить» нет (на её месте погашенная «Загружаем фото…»), а действие
+  // prb-send, дошедшее мимо кнопки, запроса не шлёт — охрану fotoBusy в sendProblem кнопкой не достать, судит doAction;
+  // снимок дошёл — одно нажатие шлёт тело с ним
+  if (part(1)) try {
+    const n = 'problem-gruzitsya';
+    let up_go; const o = { upGate: new Promise(r => { up_go = r; }), problems: () => json(201, { id: 8, created_at: '2026-11-29T12:00:00+00:00', photos: 1 }) };
+    const s = await prbOpen(prbMe(['art_director']), o);
+    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    await s.p.fill('#prb-text', 'Снимок ещё грузится');
+    await prbShots(s, 1);
+    const busy = await s.p.evaluate(() => fotoBusy('problem'));
+    if (!busy) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — снимок не висит на загрузке`);
+    let v = await prbView(s);
+    if (v.btn) bad.push(`${n}: пока снимок грузится, на экране кнопка «${v.btn.t}» prb-send`);
+    if (!v.text.includes('Загружаем фото…')) bad.push(`${n}: пока снимок грузится, нет погашенной «Загружаем фото…»`);
+    await s.p.evaluate(() => doAction('prb-send')); await s.p.waitForTimeout(150);
+    if ((o.posts || []).length) bad.push(`${n}: POST /problems ушёл, пока снимок грузился (${o.posts.length})`);
+    up_go(); await s.p.waitForTimeout(400);
+    v = await prbView(s);
+    if (!v.btn || v.btn.off) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — снимок дошёл, а кнопки «Отправить» нет (${JSON.stringify(v.btn)})`);
+    else {
+      await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
+      if ((o.posts || []).length !== 1 || o.posts[0] !== JSON.stringify({ text: 'Снимок ещё грузится', photo_ids: [501] }))
+        bad.push(`${n}: после загрузки ушло ${JSON.stringify(o.posts || [])}, ждали одно тело со снимком 501`);
+    }
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-otkaz: 403 — слово сервера .verbatim, экран и набранный текст целы
