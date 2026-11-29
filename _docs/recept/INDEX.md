@@ -101,7 +101,7 @@
 | `43` | `events-dovody` | — | 1455 | 0 | 0 |
 | `43` | `events` | — | 2731 | 5 | 3 |
 | `43` | `sostav` | — | 8820 | 4 | 0 |
-| `44` | `barCard` | — | 10907 | 5 | 22 |
+| `44` | `barCard` | — | 13343 | 6 | 22 |
 | `44` | `sostav` | — | 6552 | 4 | 0 |
 | `bar` | `bar` | — | 12946 | 1 | 12 |
 | `bar` | `barCart` | — | 10781 | 1 | 15 |
@@ -121,7 +121,7 @@
 | `foto` | `eventEdit` | — | 2054 | 1 | 0 |
 | `foto` | `eventNew` | — | 650 | 0 | 0 |
 | `foto` | `masterApply` | — | 4957 | 3 | 9 |
-| `foto` | `masterReq` | — | 6564 | 3 | 1 |
+| `foto` | `masterReq` | — | 6824 | 3 | 1 |
 | `foto` | `sostav-dovody` | — | 4845 | 9 | 0 |
 | `foto` | `sostav` | — | 8418 | 4 | 0 |
 | `foto` | `teaHold` | — | 603 | 0 | 0 |
@@ -140,6 +140,11 @@
 | `popolnenie` | `sostav` | — | 4762 | 4 | 0 |
 | `popolnenie` | `tillTopup` | — | 12084 | 10 | 12 |
 | `popolnenie` | `topup` | — | 6847 | 4 | 0 |
+| `soglasie` | `consent-dovody` | — | 747 | 2 | 0 |
+| `soglasie` | `consent` | — | 4237 | 3 | 8 |
+| `soglasie` | `consentFull-dovody` | — | 761 | 1 | 0 |
+| `soglasie` | `consentFull` | — | 4449 | 3 | 4 |
+| `soglasie` | `sostav` | — | 3670 | 3 | 0 |
 
 ## Брендбук: классов с уровнем — 24, шкал — 5
 - `Исключение, а не долг: чем они отличаются` — строк 7
