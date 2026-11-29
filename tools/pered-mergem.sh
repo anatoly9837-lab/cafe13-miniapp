@@ -36,7 +36,7 @@
 # второй редакции тут нарочно нет (копия признака расходится с прибором молча).
 # Что он умеет, чего нет и чем это измерено — проза `tools/imena-ascii.py`.
 # ⚠ ПРЕДЕЛ — ЧЕГО ВОРОТА НЕ ПРОВЕРЯЮТ (Cafe13KPG#789, замер arhitector-62; шаги 11–16 дописаны
-# frontend-40 20.11.2026). Зелёное здесь значит «прошли шаги 1, 4–21», и НЕ значит:
+# frontend-40 20.11.2026). Зелёное здесь значит «прошли шаги 1, 4–22», и НЕ значит:
 #   • `svyaz-kadrov.py` — связь кадр↔экран: ему нужна база кадров `Cafe13KPG`, её в дереве мерджа
 #     нет, а кадры заморожены. Гоняется руками по поводу правки кадров;
 #   • `check-recepty.py` — рецепты README исполняются: прогон зовёт съёмку и обход образом, это
@@ -750,11 +750,39 @@ for p in chay-dolya.cjs kalendar-vybor.cjs chay-provodka.cjs; do
     verdict "$p — $what" "$rc"
 done
 
+# ── 22. кнопка «Доработка» ↔ список экранов сервера в БОЮ — tools/fix-ekrany.cjs (приговор) ──
+# #1152б: клиент шлёт в POST /problems `screen` (ключ SCREENS) и `client_version` (`v`+число); сервер берёт экран только
+# из закрытого списка в app/routers/problems.py, иначе 422 — замечание не доходит. Список — по sha БОЯ (/health →
+# build_sha), не по стволу api (решение ревьюера 29.11): мерджится клиент под то, что выложено. Единственный шаг с сетью —
+# её берёт ворота, прибор судит файл; не достали sha или файл — «НЕ ВЫПОЛНЕНО», а не зелёное. Самопроверка прибора —
+# подлоги «сервер без ключа» и «вся строка VERSION» — идёт тут же; дерево без прибора — «НЕ ВЫПОЛНЕНО».
+step '22. кнопка «Доработка» ↔ экраны сервера в бою — tools/fix-ekrany.cjs (приговор)'
+if [ ! -f "$T/tools/fix-ekrany.cjs" ]; then
+    echo '⚠ в дереве нет tools/fix-ekrany.cjs — экраны кнопки «Доработка» НЕ СУДИЛИСЬ'; [ "$rc_total" -eq 0 ] && rc_total=2
+else
+    fe_sha=$(curl -fsS --max-time 20 https://api.cafe13.club/health 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("build_sha") or "")' 2>/dev/null)
+    case "$fe_sha" in
+      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*)
+        if gh api -H 'Accept: application/vnd.github.raw' "repos/anatoly9837-lab/cafe13-api/contents/app/routers/problems.py?ref=$fe_sha" >"$W/problems-boj.py" 2>"$W/problems-boj.err" && [ -s "$W/problems-boj.py" ]; then
+            echo "бой api: ${fe_sha:0:7} (/health), список экранов — app/routers/problems.py на нём"
+            timeout 60 node "$T/tools/fix-ekrany.cjs" "$T" "$W/problems-boj.py" --самопроверка >"$W/fix-ekrany-self.log" 2>&1 </dev/null; rc=$?
+            grep '^✗' "$W/fix-ekrany-self.log" | head -4; tail -1 "$W/fix-ekrany-self.log"
+            verdict 'самопроверка fix-ekrany: подлоги краснеют' "$rc"
+            timeout 60 node "$T/tools/fix-ekrany.cjs" "$T" "$W/problems-boj.py" >"$W/fix-ekrany.log" 2>&1 </dev/null; rc=$?
+            grep '^✗' "$W/fix-ekrany.log" | head -8; tail -1 "$W/fix-ekrany.log"
+            verdict "экраны с кнопкой «Доработка» есть в списке сервера боя ${fe_sha:0:7}, версия по образцу" "$rc"
+        else
+            head -2 "$W/problems-boj.err"; verdict "app/routers/problems.py на боевом ${fe_sha:0:7} не скачан" 2
+        fi;;
+      *) verdict 'sha боя api не получен (/health → build_sha)' 2;;
+    esac
+fi
+
 # ── приговор ────────────────────────────────────────────────────────────────
 [ "$reports_dead" -gt 0 ] && mark "отчётов НЕ ВЫПОЛНЕНО: $reports_dead"
 printf '\n'
 case "$rc_total" in
-  0) echo "ЗЕЛЁНОЕ: дерево мерджа $T прошло все приговорные шаги (1, 4–21)"
+  0) echo "ЗЕЛЁНОЕ: дерево мерджа $T прошло все приговорные шаги (1, 4–22)"
      [ -n "$not_done18" ] && echo "⚠ шаг 18 не гонял самопроверки (ждут живой git): $not_done18 — их приговора нет"
      [ -n "$not_done14" ] && echo "⚠ шаг 14 (экран ↔ рецепт) смотрел не на всё: $not_done14 — это не «сошлось»"
      [ "$reports_dead" -gt 0 ] && echo "⚠ при этом ОТЧЁТОВ НЕ ВЫПОЛНЕНО: $reports_dead — мердж они не держат, но и «всё измерено» это уже не значит";;
