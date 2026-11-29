@@ -1120,10 +1120,15 @@ function afishaHome() {
    miniapp#508, 661cfbb). Закрытый экран (нет в карте или не true) в живом: блока «Фото» в форме нет, `photo_ids` не уходит. Показ снимков на карточке от флага не зависит: нет `photos` в
    ответе — блока нет (F5). Вне Telegram (витрина, опись) блок виден везде и в сеть не ходит. */
 // экрана нет в карте — он закрыт: fotoOn ждёт строгое true, новая форма с загрузкой открывается только строкой здесь
-var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true, problem: true };   // problem — #1152, POST /problems берёт photo_ids (api db6dbbd)
+var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true, problem: true,   // problem — #1152, POST /problems берёт photo_ids (api db6dbbd)
+                // barCard — Cafe13KPG#1164: кадр товара. photo_ids НЕТ: загрузка `POST /photos` → привязка
+                // `POST /bar/photos {direction_id, product_id, kind, upload_id}` (api#270) → утверждает куратор
+                barCard: true };
 function fotoOn(form) { return FOTO_ON[form] === true; }
+// у товара в меню ОДИН кадр (bar_products.photo_id, api#270) — форме товара второй не дать
+function fotoMax(form) { return FOTO_MAX_OF[form] || FOTO_MAX; }
 var FOTO_URL = { up: function () { return '/photos'; }, del: function (id) { return '/photos/' + id + '/delete'; } };
-var FOTO_MAX = 3, FOTO_IN_MAX = 8 * 1024 * 1024, FOTO_SIDE = 1600, FOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+var FOTO_MAX = 3, FOTO_MAX_OF = { barCard: 1 }, FOTO_IN_MAX = 8 * 1024 * 1024, FOTO_SIDE = 1600, FOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 var FOTO = {}, FOTO_SEQ = 0;   // FOTO[экран формы] = { list: [кадр], err, verb, of }; кадр = { k, id, url, squeezed, loading, draft }
 function fotoFrom(a) {
   return Array.isArray(a) ? a.filter(function (p) { return p && typeof p.id === 'number' && typeof p.url === 'string' && p.url; })
@@ -1150,7 +1155,7 @@ function fotoDone(form) { delete FOTO[form]; }
    замечания не показываются альбомом, первого среди них нет). */
 function fotoBlock(form, addWord, frozenWord, noteWord) {
   if (!fotoForm(form)) return '';
-  var b = FOTO[form] || fotoOf(form, null, []), n = b.list.length;
+  var b = FOTO[form] || fotoOf(form, null, []), n = b.list.length, max = fotoMax(form);
   if (frozenWord) return '<div class="card"><div class="col"><span class="label">' + esc(slovo('foto.label')) + '</span>' +
     teaAlbum(b.list, null, true) + '<span class="small">' + esc(frozenWord) + '</span></div></div>';
   var squeezed = b.list.some(function (f) { return f.squeezed; });
@@ -1164,7 +1169,7 @@ function fotoBlock(form, addWord, frozenWord, noteWord) {
     }, true) +
     (squeezed ? '<span class="small">' + esc(slovo('foto.squeezed')) + '</span>' : '') +
     (b.err ? '<div class="deny" role="alert">' + svg(ICON.info) + '<span' + (b.verb ? ' class="verbatim"' : '') + '>' + esc(b.err) + '</span></div>' : '') +
-    (n < FOTO_MAX ? '<label class="btn quiet" for="foto-file-' + form + '">' + esc(addWord) +
+    (n < max ? '<label class="btn quiet" for="foto-file-' + form + '">' + esc(addWord) +
       '<input id="foto-file-' + form + '" type="file" accept="image/*" data-foto="' + form + '" hidden></label>' : '') +
   '</div></div>';
 }
@@ -1191,7 +1196,10 @@ function fotoShrink(file) {
 }
 // набранное в полях формы снимается ДО перерисовки: экраны рисуют поля из своего состояния, а не из DOM
 var FOTO_GRAB = { eventNew: function () { grabForm(EVENT_FIELDS); }, eventEdit: function () { editGrab(); },
-                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); }, problem: function () { prbGrab(); } };
+                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); }, problem: function () { prbGrab(); },
+                  barCard: function () { grabCard(); } };
+// после 201 загрузки: экран формы ждёт подачи (нет строки), экран, где подачи нет, — привязывает сам
+var FOTO_THEN = { barCard: function (b, f) { cardShotThen(b, f); } };
 function fotoRedraw(form) { if (current !== form) return; if (FOTO_GRAB[form]) FOTO_GRAB[form](); render(); }
 // кнопки кадра: `foto-del:<экран>:<номер кадра>`, `foto-first:…` (doAction в js/21 режет первое двоеточие)
 function fotoAction(a, arg) {
@@ -1201,7 +1209,7 @@ function fotoAction(a, arg) {
 }
 function fotoPick(form, file) {
   var b = FOTO[form];
-  if (!b || !file || b.list.length >= FOTO_MAX) return;
+  if (!b || !file || b.list.length >= fotoMax(form)) return;
   b.err = ''; b.verb = false;   // новый выбор файла снимает отказ
   // P8 и P7 — клиент судит до отправки, чтобы не грузить зря; сервер судит те же пределы сам (P9)
   if (!/^image\//.test(file.type || '')) { b.err = slovo('foto.notImage'); fotoRedraw(form); return; }
@@ -1221,6 +1229,8 @@ function fotoPick(form, file) {
         f.id = d.id; f.url = /^https?:/.test(d.url) ? d.url : API + d.url; f.loading = false;
         // строка о сжатии — и когда сжал сервер (решение координатора 26.11: «ему всё равно, кто сжал»)
         if (d.squeezed === true) f.squeezed = true;
+        // экран, которому мало загрузки (карточка товара привязывает кадр сразу, #1164), берёт его здесь
+        if (FOTO_THEN[form]) { FOTO_THEN[form](b, f); return; }
       } else {
         gone(); b.err = denyText(r); b.verb = true;   // P9: слово отказа как есть, кадр убирается
       }

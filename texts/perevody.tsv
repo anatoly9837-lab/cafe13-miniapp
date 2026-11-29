@@ -1885,3 +1885,8 @@ problem.noFrom	Откройте доработку кнопкой в шапке 
 problem.screen.bar	Меню	Menu	เมนู	မီနူး	js/00-slova.js:437		машинный
 problem.screen.teaReq	Согласование карточки мастера	Master card approval	การอนุมัติการ์ดมาสเตอร์	မာစတာကတ် အတည်ပြုခြင်း	js/00-slova.js:439		машинный
 problem.screen.teaBookReq	Бронь церемонии	Ceremony booking	การจองพิธี	အခမ်းအနား ကြိုတင်စာရင်းသွင်းမှု	js/00-slova.js:440		машинный
+barCard.part.photo	Карточка создана выключенной, но фото не прикрепилось.	The card was created switched off, but the photo was not attached.	สร้างการ์ดแบบปิดไว้แล้ว แต่ยังไม่ได้แนบรูป	ကတ်ကို ပိတ်ထားလျက် ဖန်တီးပြီးသော်လည်း ဓာတ်ပုံ မတွဲရပါ။	js/00-slova.js:432		машинный
+barCard.photo.note	Новое фото уйдёт куратору: в меню оно встанет после утверждения.	The new photo goes to the curator: it appears on the menu after approval.	รูปใหม่จะส่งให้ผู้ดูแลสายงาน: จะขึ้นเมนูหลังได้รับอนุมัติ	ဓာတ်ပုံအသစ်သည် ကြီးကြပ်သူထံ ရောက်မည် — အတည်ပြုပြီးမှ မီနူးတွင် ပေါ်မည်။	js/00-slova.js:434		машинный
+barCard.photo.sent	Фото прикреплено и ждёт утверждения куратора.	The photo is attached and awaits the curator’s approval.	แนบรูปแล้ว รอผู้ดูแลสายงานอนุมัติ	ဓာတ်ပုံ တွဲပြီး ကြီးကြပ်သူ၏ အတည်ပြုချက်ကို စောင့်နေသည်။	js/00-slova.js:435		машинный
+barCard.photo.approve	Утвердить фото — в меню	Approve photo — to the menu	อนุมัติรูป — ขึ้นเมนู	ဓာတ်ပုံ အတည်ပြု — မီနူးသို့	js/00-slova.js:436		машинный
+barCard.photo.approved	Фото утверждено: гость видит его в меню.	Photo approved: guests see it on the menu.	อนุมัติรูปแล้ว: แขกเห็นในเมนู	ဓာတ်ပုံ အတည်ပြုပြီး — ဧည့်သည်များ မီနူးတွင် မြင်ရသည်။	js/00-slova.js:437		машинный

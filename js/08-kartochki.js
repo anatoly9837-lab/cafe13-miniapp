@@ -27,6 +27,7 @@ function cardReset() {
   CARD.v = {}; CARD.alcohol = false; CARD.lang = 'ru'; CARD.text = {}; CARD.body = {}; CARD.err = '';
   CARD.deny = ''; CARD.note = ''; CARD.back = false; CARD.reason = ''; CARD.hideAsk = false; CARD.groupAsk = ''; CARD.edit = 0;
   CARD.carry = null; CARD.press = '';
+  fotoDone('barCard');   // #1164: кадр, выбранный у одной карточки, к другой не переезжает
 }
 function mayCards() { return LIVE && (grant('admin') || grant('bar') || grant('curator') || grant('worker') || !!cardPartnerDir()); }
 // шаг 16 (Cafe13KPG#547): партнёр — по ВЛАДЕНИЮ направлением (`GET /partner/directions`), не по роли. Первый бизнес:
@@ -97,9 +98,12 @@ function fromCards(d) {
              note: typeof x.decision_note === 'string' ? x.decision_note.trim() : '',
              photo: typeof x.photo_id === 'number' ? x.photo_id : null,
              lastPhoto: typeof x.last_photo_id === 'number' ? x.last_photo_id : null,
-             lastState: typeof x.last_photo_state === 'string' ? x.last_photo_state : null };
+             lastState: typeof x.last_photo_state === 'string' ? x.last_photo_state : null,
+             // #1164 (api#270): адреса кадров файлом; кадр ссылкой Telegram адреса не имеет — значок, как прежде
+             photoUrl: shotUrl(x.photo_url), lastPhotoUrl: shotUrl(x.last_photo_url) };
   });
 }
+function shotUrl(u) { return typeof u === 'string' && u ? (/^https?:/.test(u) ? u : API + u) : ''; }
 function loadCards() {
   var gen = ++CARDS.gen, who = WHO;
   CARDS.fail = ''; CARDS.lost = false;
@@ -181,7 +185,7 @@ function cardGroup(sure) {
    «та же группа?» — здесь, а карточка рождается только кнопкой предпросмотра. Группа на предпросмотре — уже сведённая
    к заведённой, поэтому гость видит ту строку, под которой позиция встанет. */
 function cardPreview(sure) {
-  if (CARD.busy || !CARDS.dir) return;
+  if (CARD.busy || !CARDS.dir || fotoBusy('barCard')) return;
   grabCard();
   CARD.deny = '';                             // прошлый отказ сервера не висит рядом с новым своим
   CARD.err = cardMissing();
@@ -209,10 +213,10 @@ function cardNewBody() {
    review остальным. ⚠ После 201 карточка УЖЕ есть: обрыв дальше не прячется — открывается сама карточка, заметка
    говорит, что сделано, отказ — печатью, а несохранённые рецепты переезжают в её поле (carry), чтобы не пропасть. */
 function cardCreate(menu) {
-  if (CARD.busy || !CARDS.dir || cardMissing()) return;
+  if (CARD.busy || !CARDS.dir || cardMissing() || fotoBusy('barCard')) return;
   var langs = cardRecipeLangs();
   if (menu && !langs.length) return;          // кнопка погашена; Telegram-кнопки в этом состоянии нет (mainFor)
-  var body = cardNewBody(), target = menu ? (cardSelfMenu() ? 'active' : 'review') : '';
+  var body = cardNewBody(), target = menu ? (cardSelfMenu() ? 'active' : 'review') : '', shot = cardShotUp();
   var text = {}; langs.forEach(function (l) { text[l] = CARD.text[l].trim(); });
   // сторож цепочки — ЛИЧНОСТЬ (WHO), не свежесть списка (CARDS.gen): после 201 карточка уже есть на сервере, и уход в
   // список (loadCards двигает gen) не должен молча терять её рецепты; при смене личности цепочка обрывается
@@ -249,6 +253,16 @@ function cardCreate(menu) {
         return;
       }
       mark();
+      // #1164: кадр формы — к рождённой позиции; отказ — как у рецепта: цепочка встаёт, позиция остаётся выключенной
+      if (shot) {
+        var up = shot; shot = 0;
+        cardShotSend(id, up).then(function (rp) {
+          if (who !== WHO) { CARD.busy = false; return; }
+          if (!cardShotOk(rp)) { land(slovo('barCard.part.photo'), denyText(rp)); return; }
+          fotoDone('barCard'); next();
+        });
+        return;
+      }
       if (!target) { land(slovo('barCard.done.off')); return; }
       api('POST', '/bar/products/' + id + '/state', { state: target }).then(function (rs) {
         if (who !== WHO) { CARD.busy = false; return; }
@@ -367,6 +381,57 @@ function cardState(id, state, note) {
    позиции, удалять снимки нечем; rejected не присваивает ни одна ручка.
    Недостижимое и незнакомое — без строки: молчание честнее умолчания. */
 var PHOTO_WAIT = ['new', 'at_ai', 'ready'];
+/* ── Cafe13KPG#1164: кадр товара файлом (api#270) ──
+   Загрузка — общий блок «Фото» (js/09, FOTO_ON.barCard, у товара один кадр — FOTO_MAX_OF). Привязка — `POST /bar/photos`
+   {direction_id, product_id, kind: 'photo', upload_id}: в форме заведения — звеном цепочки после рецептов (позиции до
+   201 нет), на карточке — сразу после загрузки (FOTO_THEN). Привязанный кадр — `new`: в меню его ставит куратор
+   кнопкой «Утвердить фото» (`POST /bar/photos/{id}/approve`, set_as_product_photo). Грузит только барная сторона:
+   работнику и партнёру сервер снимок не даёт (`_needs_card_side`, рамка 0.2, Cafe13KPG#546) — им блока нет. */
+function cardShotForm() { return fotoForm('barCard') && (!LIVE || cardBarSide()); }
+function cardShotUp() { return LIVE && fotoOn('barCard') && cardShotForm() ? (fotoIds('barCard').filter(function (i) { return i > 0; })[0] || 0) : 0; }
+function cardShotSend(pid, up) {
+  return api('POST', '/bar/photos', { direction_id: CARDS.dir.id, product_id: pid, kind: 'photo', upload_id: up });
+}
+function cardShotOk(r) { return r.status === 201 && !!r.data && typeof r.data.id === 'number'; }
+// карточка: загрузилось — привязать; набор формы карточки `of` = номер позиции
+function cardShotThen(b, f) {
+  var pid = b.of, gen = CARDS.gen;
+  if (typeof pid !== 'number' || !CARDS.dir) { fotoRedraw('barCard'); return; }   // форма заведения: привяжет цепочка
+  f.loading = true; fotoRedraw('barCard');
+  cardShotSend(pid, f.id).then(function (r) {
+    if (FOTO.barCard !== b) return;
+    if (!cardShotOk(r)) {
+      b.list.splice(b.list.indexOf(f), 1); fotoDrop('barCard', f.id);
+      b.err = denyText(r); b.verb = true; haptic('warn'); fotoRedraw('barCard'); return;
+    }
+    fotoDone('barCard'); haptic('ok');
+    CARD.note = slovo('barCard.photo.sent');
+    if (gen === CARDS.gen) loadCards();
+    fotoRedraw('barCard');
+  });
+}
+function cardShotBlock(c) {
+  if (!cardShotForm()) return '';
+  if (!FOTO.barCard || FOTO.barCard.of !== c.id) fotoOf('barCard', c.id, []);
+  return fotoBlock('barCard', slovo('barCard.photo.add'), '', slovo('barCard.photo.note'));
+}
+// утверждает куратор направления или админ (`_needs(curator)`, bar.py approve_photo); утверждать — последний ждущий
+function cardShotApprovable(c) {
+  return !!CARDS.dir && (grant('admin') || grant('curator', CARDS.dir.id)) && c.lastPhoto !== null && PHOTO_WAIT.indexOf(c.lastState) !== -1;
+}
+function cardShotApprove(id) {
+  var c = cardBy(id);
+  if (CARD.busy || !c || !cardShotApprovable(c)) return;
+  var gen = CARDS.gen;
+  CARD.busy = true; CARD.deny = ''; render();
+  api('POST', '/bar/photos/' + c.lastPhoto + '/approve', { set_as_product_photo: true }).then(function (r) {
+    CARD.busy = false;
+    if (gen !== CARDS.gen) return;
+    if (!(r.status === 200 && r.data && r.data.state === 'approved')) { CARD.deny = denyText(r); haptic('warn'); loadCards(); render(); return; }
+    haptic('ok'); CARD.note = slovo('barCard.photo.approved');
+    loadCards(); render();
+  });
+}
 function photoView(c) {
   if (c.lastPhoto === null) return c.photo === null
     ? { none: true, title: 'Фото нет', sub: 'Снимков у позиции нет. В меню она пойдёт без фото.' } : null;
@@ -383,7 +448,9 @@ function photoBlock(c) {
   var v = photoView(c);
   if (!v) return '';
   return '<div class="group" data-photo><div class="monhead"><span class="label">Снимок</span><span class="small">последний из присланных</span></div>' +
-    '<div class="shot"><div class="ph' + (v.none ? ' none' : '') + '">' + svg(ICON.cam) + '</div>' +
+    // #1164: последний кадр файлом — сам кадр; ссылкой Telegram (адреса нет) — значок, как прежде
+    '<div class="shot"><div class="ph' + (v.none ? ' none' : '') + '">' +
+      (c.lastPhotoUrl ? '<img src="' + esc(c.lastPhotoUrl) + '" alt="">' : svg(ICON.cam)) + '</div>' +
       '<span class="grow"><b>' + v.title + '</b><span class="small">' + v.sub + '</span></span></div>' +
     // предел ручки: она отдаёт один снимок — у позиции без снимков прятать нечего
     (v.none ? '' : '<div class="note">' + svg(ICON.info) + '<span>Показан только последний присланный снимок: прежние неутверждённые через этот экран не открыть. Это решение, а не недоделка — разобрано в карточке направления.</span></div>') +

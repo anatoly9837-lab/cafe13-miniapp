@@ -697,9 +697,12 @@ Object.assign(SCREENS, {
               '<textarea id="c-rec-' + l[0] + '" rows="4"' + lock + '>' + esc(CARD.text[l[0]] || '') + '</textarea></div>';
           }).join('') +
           '<span class="small">' + esc(slovo('barCard.new.recipeNote')) + '</span>' : '') +
+        // #1164: кадр — в форме ЗАВЕДЕНИЯ (у правки черновика он на самой карточке, как у любой позиции)
+        (act === 'c-create' ? cardShotBlock({ id: 'new' }) : '') +
         (CARD.err ? '<div class="deny" role="alert">' + svg(ICON.info) + '<span>' + esc(CARD.err) + '</span></div>' : '') +
         deny +
-        '<button type="button" class="btn dup-main" data-action="' + act + '"' + lock + '>' + (CARD.busy ? 'Сохраняем…' : word) + '</button>' +
+        (act === 'c-create' && fotoBusy('barCard') && !CARD.busy ? fotoWaitBtn()
+          : '<button type="button" class="btn dup-main" data-action="' + act + '"' + lock + '>' + (CARD.busy ? 'Сохраняем…' : word) + '</button>') +
         // с ручкой правки «поля потом не исправить» стало бы ложью (шаг 15); партнёр полей не правит даже у своего черновика (PATCH 403, шаг 17)
         (cardPartnerOnly() ? '<span class="small">Поля сохранённого черновика правит тот, кто ведёт карточки бизнеса, — проверьте их до сохранения. Рецепт замените в любой момент.</span>'
           : '<span class="small">Пока карточка в работе, поля можно исправить. Утверждённую не правит никто — с меню её снимает тот, кто утверждает карточки бизнеса.</span>') +
@@ -776,6 +779,8 @@ Object.assign(SCREENS, {
         // правка — только у черновика; у прочих двери нет и слов об этом нет: отсутствие двери не объясняют
         (c.state === 'draft' && !po ? '<button type="button" class="btn ghost" data-action="c-edit:' + c.id + '"' + lock + '>Изменить карточку</button>' : '') +
       '</div>' + note + photoBlock(c) +
+      (cardShotApprovable(c) ? '<button type="button" class="btn quiet" data-action="c-photo-ok:' + c.id + '"' + lock + '>' + esc(slovo('barCard.photo.approve')) + '</button>' : '') +
+      (CARD.edit === c.id ? '' : cardShotBlock(c)) +
       (recipe ? '<div class="group"><span class="label">Рецепт</span>' + langs +
         '<div class="field"><label for="c-recipe">Рецепт (' + CARD.lang.toUpperCase() + ')' + (has ? '' : ' — пока нет') + '</label>' +
           // предел — сервера (api 13baa65 bar.py:324 NewRecipe.body max_length=4000), как у описания ивента (Cafe13KPG#395)
