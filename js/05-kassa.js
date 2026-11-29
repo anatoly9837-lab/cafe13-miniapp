@@ -702,7 +702,7 @@ function liveDay() {
 function setState(oid, state) {
   if (STATE_BUSY[oid]) return;
   STATE_BUSY[oid] = true;
-  CANCEL_ASK = null;
+  CANCEL_ASK = null; QUEUE_DENY = null;
   render();
   api('POST', '/bar/orders/' + oid + '/state', { state: state }).then(function (r) {
     delete STATE_BUSY[oid];
@@ -712,9 +712,10 @@ function setState(oid, state) {
       haptic('ok');
     } else {
       haptic('warn');
+      // рецепт 22/barQueue, «смена состояния отклонена»: `.deny` → `.verbatim`, отказ словами
+      // сервера КАК ЕСТЬ — без заглавной и точки; слов сервера нет — `.deny` своими, без `.verbatim`
       var detail = detailOf(r);
-      FLASH = { text: 'Не изменилось',
-                note: detail ? detail[0].toUpperCase() + detail.slice(1) + '.' : failText(r) };
+      QUEUE_DENY = detail ? { text: detail, verb: true } : { text: failText(r), verb: false };
     }
     loadQueue();
   });

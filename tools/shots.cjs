@@ -197,8 +197,14 @@ const LIVE_ME = (roles) => ({
   // роль строкой — без направления; объектом { role, direction_id } — грант на дело (фича 10: myBiz)
   roles: roles.map(r => typeof r === 'string' ? { role: r, direction_id: null } : r)
 });
+/* Ответ ручки НЕ 200 (Cafe13KPG#1158, решение coordinator-3 о виде отказа): значение фикстуры `ОТВЕТ(код, тело)`
+   вместо голого тела. Голое тело — по-прежнему 200. Нужен виду, который снимает ОТКАЗ действием человека: сервер
+   отвечает отказом на нажатие, а не на вход. */
+class Ответ { constructor(код, тело) { this.код = код; this.тело = тело; } }
+const ОТВЕТ = (код, тело) => new Ответ(код, тело);
 const LIVE_SHOTS = [
-  // [имя, экран, довод, признак, группа, подпись, роли, { префикс ручки: тело ответа 200 }]
+  // [имя, экран, довод, признак, группа, подпись, роли, { префикс ручки: тело ответа 200 | ОТВЕТ(код, тело) },
+  //  щелчок входа, дверь (#552), щелчок ПОСЛЕ входа — действие человека на открытом экране]
   ['62-art-stats', 'artStats', null, 'Мастер А', 'Клуб · ответственность',
    'Статистика арт-директора (шаг 32, рецепт `_docs/recept/ekran/32/artStats.md`): переключатель «День · Неделя · Месяц», ' +
    'период со стрелками, блоки «Ивенты», «Мастера» и «Деньги» и три надписи, без которых экран врёт. ⚠ Снимок ЖИВОГО режима ' +
@@ -331,6 +337,22 @@ const LIVE_SHOTS = [
    '#fix'],
   /* долг шага 14 (Cafe13KPG#1157): живые виды. Ключ ручки `/stats/event/N` — написание снимка api (страж формы
      ищет снимок по нему же); `N` в ключе — любой номер в пути (сопоставление `ручкаСошлась` ниже). */
+  /* отказ смены состояния заказа (рецепт `_docs/recept/ekran/22/barQueue.md:67`, решение coordinator-3 в #1158): путь
+     как у человека — работник бизнеса 9 открывает очередь, жмёт «Принять» у заказа 3, сервер отвечает 403 словами
+     `_needs_bar_side` (cafe13-api `app/routers/bar.py`, 1740f06). Ни класс, ни состояние в страницу не подставляются:
+     `.deny`/`.verbatim` рисует сам клиент из ответа. Признак — слова сервера: без отказа их на экране нет. */
+  ['98-bar-queue-deny', 'barQueue', null, 'это делает бар или куратор направления', 'Бар · исполнитель',
+   'Очередь заказов, отказ смены состояния (шаг 22, рецепт `_docs/recept/ekran/22/barQueue.md`): работник бизнеса нажал ' +
+   '«Принять», сервер отказал, и отказ напечатан его словами как есть в рамке отказа. ⚠ Снимок ЖИВОГО режима на фикстуре: ' +
+   'работник «Чайной у моря» (9), нажатие сделано съёмкой, ответ 403 — фикстура со словами сервера. Признак — сами слова отказа.',
+   [{ role: 'worker', direction_id: 9 }],
+   { '/directions': [{ id: 9, title: 'Чайная у моря', is_active: true, is_open: true }],
+     '/bar/orders/N/state': ОТВЕТ(403, { detail: 'это делает бар или куратор направления' }),
+     '/bar/orders': [{ id: 3, number: '261018-03', state: 'new', place: 'к столу', pay_method: 'account',
+                       created_at: '2026-10-18T12:00:00+00:00', accepted_at: null, ready_at: null, served_at: null,
+                       received_at: null, member_id: 2, first_name: 'Гость', last_name: '', photo_url: null,
+                       items: [{ product_id: 1, qty: 1, title: 'Лимонад' }] }] },
+   null, null, '#view [data-action="q-making:3"]'],
   ['94-event-report', 'eventReport', 52, 'Только безналичные', 'Мастер',
    'Отчёт по одному ивенту (шаг 34, рецепт `_docs/recept/ekran/34/eventReport.md`): когда и где, записи и места, деньги ' +
    '(собрано, доля мастера и клуба после распределения) с надписью о наличных, плата за слот. ⚠ Снимок ЖИВОГО режима на ' +
@@ -342,6 +364,55 @@ const LIVE_SHOTS = [
        state: 'done', bookings: { count: 4, places: 10, unlimited: false }, full: true,
        money: { book: 'club_ledger', collected: '1200.00', distributed: true, master: '1020.00', club: '180.00' },
        slot_fee: '100.00' } }],
+  /* статистика шагов 33, 35, 36 (Cafe13KPG#1158/#1159/#1160, решение coordinator-3 в #1158 о приборе для трёх экранов: прибор сверки обязан дать
+     приговор, а не «в съёмке экрана нет»). ⚠ ВСЕ ТРИ ВНЕ WIRED: дверь открывает координатор отдельной строкой, а закрытый
+     экран в живом режиме рисует «ещё не подключено». Поэтому десятое поле `'дверь съёмкой'`: съёмка вписывает экран в
+     WIRED В СТРАНИЦЕ (как случаи live.cjs `wire33/35/36`) и пишет это в роль вида. Пометка ПАДАЕТ, когда экран уже в
+     WIRED: снимок перестал бы отличаться от боя, а подпись врала бы — снять пометку вместе с дверью. Фикстуры — заглушки
+     `OS_RESP`, `PS_RESP`, `MY_RESP` из tools/live.cjs; форму сверяет страж формы (снимки `stats-ops-month-closed`,
+     `stats-partner-closed`, `stats-me`, `partner-directions`). */
+  ['95-ops-stats', 'opsStats', null, 'Анна Ли', 'Клуб · ответственность',
+   'Статистика бизнесов у операционного директора (шаг 33, рецепт `_docs/recept/ekran/33/opsStats.md`): переключатель ' +
+   'периода, бизнесы клуба с партнёром и долями, разнесённые месяцы, свой счёт процента. ⚠ Снимок ЖИВОГО режима на ' +
+   'фикстуре, экран ВНЕ WIRED — дверь открыта съёмкой в странице, в бою её открывает координатор. Числа и имена — заглушка ' +
+   '`OS_RESP` из `tools/live.cjs`. Признак — «Анна Ли»: партнёр из фикстуры `/stats/ops`, без неё экран печатал бы «не загрузилось».',
+   [{ role: 'ops_director', direction_id: null }],
+   { '/stats/ops': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       businesses: [{ id: 3, title: 'Чайная', partner_id: 9003, partner: 'Анна Ли', share_club: '70.00', share_partner: '30.00', revenue: '4200.00' },
+                    { id: 4, title: 'Керамика', partner_id: 9004, partner: 'Иван Пак', share_club: '60.00', share_partner: '40.00', revenue: '1500.00' }],
+       months: [{ direction_id: 3, title: 'Чайная', period_start: '2026-10-31T17:00:00+00:00', net_base: '3000.00', partner_pct: '30.00',
+                  partner: '900.00', ops: '90.00', club: '2010.00' }],
+       money: { book: 'club_ledger', pct: '3.00', accrued: '90.00', accrued_count: 1, balance: '270.00' } } },
+   null, 'дверь съёмкой'],
+  ['96-partner-stats', 'partnerStats', null, 'Зачислено по', 'Бизнес-партнёр',
+   'Статистика бизнеса у партнёра (шаг 35, рецепт `_docs/recept/ekran/35/partnerStats.md`): переключатель периода, продажи, ' +
+   'доли закрытого месяца и кошелёк бизнеса. Бизнес один — выбора нет (он с двух). ⚠ Снимок ЖИВОГО режима на фикстуре, экран ' +
+   'ВНЕ WIRED — дверь открыта съёмкой в странице, в бою её открывает координатор. Числа — заглушка `PS_RESP` из ' +
+   '`tools/live.cjs`. Признак — «Зачислено по»: строка кошелька рисуется только по пришедшему ответу `/stats/partner`.',
+   [],
+   { '/partner/directions': { directions: [{ id: 7, title: 'Кофейня', active: true, paid_till: '2026-12-01T17:00:00+00:00', workers: 1,
+                                             wallet: '14854.00', wallet_through: '2026-11-30T17:00:00+00:00' }] },
+     '/stats/partner': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       business: { id: 7, title: 'Кофейня' },
+       sales: { book: 'ledger', revenue: '52340.00', opex: '31120.00', net: '21220.00' },
+       shares: { closed: true, partner: '14854.00', club: '5730.00', ops: '636.00', share_partner_pct: '70.00' },
+       wallet: '14854.00', wallet_through: '2026-11-30T17:00:00+00:00' } },
+   null, 'дверь съёмкой'],
+  ['97-my-stats', 'myStats', null, 'Утро с гонгом', 'Член клуба',
+   'Своя статистика (шаг 36, рецепт `_docs/recept/ekran/36/myStats.md`): переключатель периода, ивенты и траты, пополнения, ' +
+   'свой счёт и ивенты периода списком. ⚠ Снимок ЖИВОГО режима на фикстуре, экран ВНЕ WIRED — дверь открыта съёмкой в ' +
+   'странице, в бою её открывает координатор. Числа и названия — заглушка `MY_RESP` из `tools/live.cjs`. Признак — «Утро с ' +
+   'гонгом»: строка списка из фикстуры `/stats/me`, без неё экран печатал бы «не загрузилось».',
+   [],
+   { '/stats/me': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       events: { count: 2, spent: '1150.00' }, topups: { count: 2, amount: '2800.00' },
+       money: { book: 'ledger', balance: '3000.00' },
+       list: [{ id: 62, title: 'Чайная церемония', starts_at: '2026-11-29T12:00:00+00:00', paid: '700.00' },
+              { id: 61, title: 'Утро с гонгом', starts_at: '2026-11-24T03:00:00+00:00', paid: '450.00' }] } },
+   null, 'дверь съёмкой'],
   /* ⚠ `membership` (рецепт bez-daty/membership.md, №77) НЕ снимается, и это замер, а не пропуск: рецепт описывает
      `membershipLive()` — карточку своего членства, а в живом режиме экран закрыт (`closed`: его нет в WIRED, кадр —
      «ещё не подключено»; прогон съёмки 29.11 16:03Z). Демо рисует ДРУГОЙ вид — уровни без своего членства, и его
@@ -369,6 +440,18 @@ const ручкаСошлась = (путь, ключ) => /\/N(\/|$)/.test(клю
   ? new RegExp('^' + ключ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\/N(?=\/|$)/g, '/\\d+') + '$').test(путь)
   : путь.startsWith(ключ);
 const стражФормы = () => LIVE_SHOTS.flatMap(([имя, , , , , , , ручки]) => Object.keys(ручки).flatMap(ручка => {
+  if (ручки[ручка] instanceof Ответ) {
+    /* ответ не 200: снимок той же ручки с тем же кодом; нет его — общая форма отказа с тем же кодом у других ручек,
+       и это печатается строкой, а не проходит молча (снимка отказа именно этой ручки в api-keys.json нет) */
+    const { код, тело } = ручки[ручка];
+    const все = Object.entries(СНИМКИ_API).filter(([, v]) => v.status === код && формаСошлась(тело, v.shape));
+    const свои = все.filter(([, v]) => ручкаСошлась(v.request.split(' ')[1].split('?')[0], ручка));
+    if (свои.length) return [];
+    if (!все.length) return [имя + ': у ответа ' + код + ' ручки ' + ручка + ' нет снимка api ни у одной ручки — форма была бы выдумкой'];
+    console.log('  ' + имя + ': снимка ' + код + ' у ручки ' + ручка + ' нет; форма — общая форма отказа ' + код +
+                ' (снимков других ручек ' + все.length + ': ' + все.slice(0, 3).map(([к]) => к).join(', ') + ' …)');
+    return [];
+  }
   const снимки = Object.entries(СНИМКИ_API).filter(([, v]) => v.status === 200 &&
     v.request.split(' ')[0] === 'GET' && v.request.split(' ')[1].split('?')[0] === ручка);
   if (!снимки.length) return [имя + ': у ручки ' + ручка + ' снимка api нет — форма фикстуры была бы выдумкой'];
@@ -724,7 +807,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       HapticFeedback: { notificationOccurred: function () {}, selectionChanged: function () {} },
       BackButton: { onClick: function () {}, offClick: function () {}, show: function () {}, hide: function () {} },
       MainButton: { setText: function () {}, show: function () {}, hide: function () {}, onClick: function () {}, offClick: function () {} } } };`;
-    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок] of LIVE_SHOTS) {
+    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок, дверь, после] of LIVE_SHOTS) {
       const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU' });
       await lctx.clock.setFixedTime(new Date(FIXED_NOW));
       await lctx.addInitScript(() => { try { localStorage.setItem('cafe13.consent', '0.1'); } catch (e) {} });
@@ -739,7 +822,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
         const j = (st, тело) => r.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify(тело) });
         if (путь === '/me') return j(200, LIVE_ME(roles));
         const ключ = Object.keys(ручки).find(k => ручкаСошлась(путь, k));
-        if (ключ) return j(200, ручки[ключ]);
+        if (ключ) return ручки[ключ] instanceof Ответ ? j(ручки[ключ].код, ручки[ключ].тело) : j(200, ручки[ключ]);
         if (/\/events(\/history)?$/.test(путь)) return j(200, []);
         безФикстуры.push(r.request().method() + ' ' + путь);
         return j(404, { detail: 'у съёмки нет фикстуры этой ручки' });
@@ -747,6 +830,11 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       await lp.goto('file:///app/index.html', { waitUntil: 'networkidle' });
       const живой = await lp.evaluate(() => typeof API_ON !== 'undefined' && API_ON === true && LIVE === true);
       if (!живой) bad.push(name + ': живой режим не включился (API_ON/LIVE ложны) — снимок был бы демо');
+      if (дверь === 'дверь съёмкой') {
+        // экран вне WIRED: вписать в странице, как случаи live.cjs; уже вписанный — пометка устарела и обязана краснеть
+        if (await lp.evaluate(s => !!WIRED[s], screen)) bad.push(name + ': «' + screen + '» уже в WIRED — пометку «дверь съёмкой» снять вместе с подписью');
+        await lp.evaluate(s => { WIRED[s] = 1; }, screen);
+      } else if (дверь) bad.push(name + ': десятое поле «' + дверь + '» не знаю — знаю только «дверь съёмкой»');
       if (щелчок) {
         // вход щелчком с «Клуба»: экран без прямого входа (myBiz) — как у человека, и открыться обязан именно он
         await lp.evaluate(() => go('home'));
@@ -754,13 +842,21 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
         const где = await lp.evaluate(() => current);
         if (где !== screen) bad.push(name + ': щелчок открыл «' + где + '», а не «' + screen + '»');
       } else await lp.evaluate(([s, q]) => go(s, q), [screen, prm]);
+      if (после) {
+        // действие человека на открытом экране: ждать кнопку, нажать, напечатать, ЧТО экран сказал (отпечаток отказа)
+        try { await lp.click(после, { timeout: 4000 }); } catch (e) { bad.push(name + ': на «' + screen + '» нечего нажать — «' + после + '» не нажимается'); }
+        try { await lp.waitForFunction((m) => document.getElementById('view').textContent.includes(m), marker, { timeout: 4000 }); } catch (e) {}
+        const отпечаток = await lp.evaluate(() => [...document.querySelectorAll('#view .deny')].map(e =>
+          '.deny «' + e.textContent.trim() + '»' + (e.querySelector('.verbatim') ? ' · .verbatim «' + e.querySelector('.verbatim').textContent + '»' : ' · без .verbatim')));
+        console.log('  ' + name + ': после «' + после + '» ' + (отпечаток.length ? отпечаток.join(' | ') : 'отказа (.deny) на экране НЕТ'));
+      }
       try { await lp.waitForFunction((m) => document.getElementById('view').textContent.includes(m), marker, { timeout: 4000 }); } catch (e) {}
       await lp.evaluate(() => document.fonts.ready);
       const t = await text(lp);
       if (t.indexOf(marker) === -1) bad.push(name + ': признака «' + marker + '» на экране нет (взято: ' + t.slice(0, 60).replace(/\s+/g, ' ') + '…)');
       if (безФикстуры.length) console.log('  ' + name + ': ручки без фикстуры (ответ 404): ' + [...new Set(безФикстуры)].join(', '));
       await shot(name, lp);
-      разметка[name] = { экран: screen, довод: prm || null, роль: 'живой: ' + roles.map(r => typeof r === 'string' ? r : r.role + '@' + r.direction_id).join('+'), тема: 'светлая', классы: await классы(lp) };
+      разметка[name] = { экран: screen, довод: prm || null, роль: 'живой: ' + roles.map(r => typeof r === 'string' ? r : r.role + '@' + r.direction_id).join('+') + (дверь ? ' · ' + дверь + ' (WIRED в странице)' : ''), тема: 'светлая', классы: await классы(lp) };
       manifest.push({ file: name + '.png', group, caption, screen });
       await lctx.close();
     }

@@ -639,6 +639,7 @@ function go(screen, p) {
   if (screen === 'demo' && LIVE && !isGod()) return;
   if (screen === 'demo' && LIVE && !TEST.on && TEST.health !== 'configured' && TEST.health !== 'loading') loadHealth();
   if (FLASH_SHOWN) { FLASH = null; FLASH_SHOWN = false; }
+  if (screen !== 'barQueue') QUEUE_DENY = null;   // отказ смены состояния — о той очереди, что на экране
   if (screen === 'topup' && current !== 'topup') {
     // «откуда» — бар, только если вошли С БАРА (кнопки «Не хватает» у напитка и в корзине); прочее — главная
     TOPUP.from = { bar: 1, drink: 1, barCart: 1 }[current] ? 'bar' : 'home';

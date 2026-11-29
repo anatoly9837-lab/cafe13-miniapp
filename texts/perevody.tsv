@@ -492,7 +492,6 @@ t.02354ecd	штук	items	ชิ้น	ခု	js/05-kassa.js:691		машинны
 t.d523cc91	Внести доход или расход	Record income or expense	บันทึกรายรับหรือรายจ่าย	ဝင်ငွေ သို့မဟုတ် ထွက်ငွေ ထည့်သွင်းရန်	js/05-kassa.js:694		машинный
 t.c2f668e5	Обновить	Refresh	รีเฟรช	ပြန်လည်စတင်ရန်	js/05-kassa.js:695		машинный
 t.d355d046	Ошибочную запись отменяет администратор клуба — отменённое в отчёт не входит.	A mistaken entry is cancelled by the club administrator — cancelled entries are not included in the report.	รายการที่ผิดพลาดให้ผู้ดูแลระบบของคลับยกเลิก — รายการที่ยกเลิกจะไม่รวมในรายงาน	မှားယွင်းသော မှတ်တမ်းကို ကလပ်အုပ်ချုပ်ရေးမှူးက ပယ်ဖျက်သည် — ပယ်ဖျက်ထားသည်များ အစီရင်ခံစာတွင် မပါပါ။	js/05-kassa.js:697		машинный
-t.1a19f533	Не изменилось	Not changed	ไม่เปลี่ยนแปลง	မပြောင်းလဲပါ	js/05-kassa.js:714		машинный
 t.17937a0c	к столу	to the table	ไปที่โต๊ะ	စားပွဲသို့	js/05-kassa.js:744		машинный
 t.195d05c5	Бар закрыт: смена не открыта — заказ не отправлен.	The bar is closed: the shift is not open — the order was not sent.	บาร์ปิด: ยังไม่เปิดกะ — ออร์เดอร์ไม่ได้ส่ง	ဘား ပိတ်ထားသည်- အလုပ်ဆိုင်း မဖွင့်ရသေး — မှာယူမှု မပို့ရပါ။	js/05-kassa.js:777		машинный
 t.2af262e8	Связь оборвалась	Connection lost	การเชื่อมต่อขาดหาย	ချိတ်ဆက်မှု ပြတ်သွားသည်	js/05-kassa.js:804		машинный
@@ -1555,7 +1554,6 @@ t.6fd3b445	Это время уже прошло — выберите друго
 t.74a14276	Занятость не загрузилась:	Availability didn't load:	โหลดตารางว่างไม่สำเร็จ:	အားလပ်ချိန် မဖွင့်နိုင်ပါ:	js/18-ekrany-mastera.js:185	masterApply	машинный
 t.58d6387b	Отправить можно — пересечение проверит сервер.	You can still send — the server will check for overlaps.	ส่งได้ — เซิร์ฟเวอร์จะตรวจการทับซ้อนให้	ပို့နိုင်သည် — ထပ်နေခြင်းကို ဆာဗာက စစ်မည်။	js/18-ekrany-mastera.js:186	masterApply	машинный
 t.bfe4a5d9	Смотрим занятость…	Checking availability…	กำลังตรวจตารางว่าง…	အားလပ်ချိန် ကြည့်နေသည်…	js/18-ekrany-mastera.js:187	masterApply	машинный
-t.c01fd054	свободно	free	ว่าง	အားသည်	js/18-ekrany-mastera.js:190	masterApply	машинный
 t.fe755015	Пересекается:	Overlaps:	ทับกับ:	ထပ်နေသည်:	js/18-ekrany-mastera.js:191	masterApply	машинный
 t.1dcd18c0	— свободно.	— free.	— ว่าง.	— အားသည်။	js/18-ekrany-mastera.js:192	masterApply	машинный
 t.a5b49d2e	Дата	Date	วันที่	ရက်စွဲ	js/18-ekrany-mastera.js:194	masterApply	машинный
@@ -1916,3 +1914,4 @@ myStats.topups.count	Пополнений	Top-ups	จำนวนการเต
 myStats.topups.none	Пополнений в этом периоде не было.	There were no top-ups in this period.	ไม่มีการเติมเงินในช่วงเวลานี้	ဤကာလတွင် ငွေဖြည့်မှု မရှိခဲ့ပါ။	js/00-slova.js:155		машинный
 myStats.money.nowNote	На счёте — на сегодня, а не за период.	Balance is as of today, not for the period.	ยอดในบัญชีเป็นของวันนี้ ไม่ใช่ของช่วงเวลา	လက်ကျန်ငွေသည် ယနေ့အတွက်ဖြစ်ပြီး ကာလအတွက် မဟုတ်ပါ။	js/00-slova.js:158		машинный
 myStats.denyNote	Свою статистику видит тот, кто вошёл в приложение.	Your statistics are visible to whoever has signed in to the app.	สถิติของคุณดูได้เมื่อเข้าสู่ระบบแอปแล้ว	အက်ပ်သို့ ဝင်ထားသူသာ မိမိ၏ စာရင်းအင်းကို မြင်နိုင်သည်။	js/00-slova.js:166		машинный
+t.0e5c80ca	В этот день свободно	Free on this day	ว่างในวันนี้	ဤနေ့တွင် အားသည်	js/18-ekrany-mastera.js:198	masterApply	машинный

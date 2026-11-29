@@ -410,6 +410,8 @@ Object.assign(SCREENS, {
       var q = QUEUE || [];
       var cnt = function (st) { return q.filter(function (o) { return o.state === st; }).length; };
       return (FLASH ? flash() : '') +
+        (QUEUE_DENY ? '<div class="deny" role="alert">' + svg(ICON.info) + '<span' + (QUEUE_DENY.verb ? ' class="verbatim"' : '') + '>' +
+          esc(QUEUE_DENY.text) + '</span></div>' : '') +
         // смена — того бизнеса, чья очередь на экране: BAR бывает выбранным на «Услугах» чужим (шаг 22, queueDir)
         (BAR && BAR.id === queueDir() ? shiftBlock() : '<div class="card strong"><h2>Заказы на баре</h2></div>') +
         (canBook() ? '<div class="row" style="gap:8px"><button type="button" class="btn ghost" data-go="barMoney">Доход и расход</button>' +
