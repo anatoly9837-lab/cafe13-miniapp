@@ -159,6 +159,36 @@ var SLOVA = {
     'event.approval.rejectedNote': 'Арт-директор отклонил ивент, в афишу он не попадёт. Причина:',
     'eventNew.done.pending': 'Ивент создан и ждёт одобрения арт-директора. До одобрения его видите только вы и арт-директор.',
     'home.masterBookings.slotFee': '{amount} ฿ — плата за слот, они остаются клубу.',
+    // шаг 35, partnerStats — рецепт `_docs/recept/ekran/35/partnerStats.md` (#404); форма — api#198 (`/stats/partner`, бой 38c5c28)
+    'partnerStats.door': 'Статистика бизнеса',
+    'partnerStats.title': 'Статистика бизнеса',
+    'partnerStats.period.day': 'День',
+    'partnerStats.period.week': 'Неделя',
+    'partnerStats.period.month': 'Месяц',
+    'partnerStats.period.dayLabel': '{date}',
+    'partnerStats.period.weekLabel': 'Неделя {from}–{to}',
+    'partnerStats.period.monthLabel': '{month} {year}',
+    'partnerStats.period.prev': 'Предыдущий период',           // клиент
+    'partnerStats.period.next': 'Следующий период',            // клиент
+    'partnerStats.period.clockNote': 'Продажи считаются по дню продажи, доли — по закрытию месяца.',
+    'partnerStats.sales.title': 'Продажи',
+    'partnerStats.sales.revenue': 'Выручка',
+    'partnerStats.sales.opex': 'Текущие затраты',
+    'partnerStats.sales.net': 'Чистыми',
+    'partnerStats.shares.title': 'Доли',
+    'partnerStats.shares.partner': 'Партнёру · {pct} %',
+    'partnerStats.shares.partnerNoPct': 'Партнёру',            // клиент: share_partner_pct null
+    'partnerStats.shares.club': 'Клубу',                       // процента клуба сервер не отдаёт (api#198)
+    'partnerStats.shares.ops': 'Опер-директору',               // shares.ops сервера; null — строки нет
+    'partnerStats.shares.open': 'Доли считаются при закрытии месяца.',
+    'partnerStats.wallet': 'На кошельке бизнеса',
+    'partnerStats.walletThrough': 'Зачислено по {month}',
+    'partnerStats.noData': 'нет данных',
+    'partnerStats.error': 'Статистика не загрузилась.',
+    'partnerStats.retry': 'Повторить',
+    'partnerStats.loading': 'Загружаем статистику…',           // клиент
+    'partnerStats.denyTitle': 'Сюда нельзя',                   // клиент
+    'partnerStats.denyNote': 'Статистику бизнеса видит его партнёр.', // клиент
     // шаг 42, рука ЧАЙ-A — рецепты `_docs/recept/ekran/42/` (teaMasters, teaMaster, teaBook, teaApply, teaHold, teaJoin);
     // «клиент» — вне таблиц рецепта: «загружаем», «отправляем», подписи полей часов/минут, отказ без ручки сервера
     'tea.retry': 'Повторить',

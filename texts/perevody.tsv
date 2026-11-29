@@ -1885,3 +1885,14 @@ problem.noFrom	Откройте доработку кнопкой в шапке 
 problem.screen.bar	Меню	Menu	เมนู	မီနူး	js/00-slova.js:437		машинный
 problem.screen.teaReq	Согласование карточки мастера	Master card approval	การอนุมัติการ์ดมาสเตอร์	မာစတာကတ် အတည်ပြုခြင်း	js/00-slova.js:439		машинный
 problem.screen.teaBookReq	Бронь церемонии	Ceremony booking	การจองพิธี	အခမ်းအနား ကြိုတင်စာရင်းသွင်းမှု	js/00-slova.js:440		машинный
+partnerStats.door	Статистика бизнеса	Business statistics	สถิติธุรกิจ	လုပ်ငန်း စာရင်းအင်း	js/00-slova.js:163		машинный
+partnerStats.period.clockNote	Продажи считаются по дню продажи, доли — по закрытию месяца.	Sales are counted by the day of sale, shares by the month close.	ยอดขายนับตามวันที่ขาย ส่วนแบ่งนับตามการปิดเดือน	အရောင်းကို ရောင်းသည့်နေ့ဖြင့်၊ ဝေစုကို လပိတ်ချိန်ဖြင့် တွက်သည်။	js/00-slova.js:173		машинный
+partnerStats.sales.title	Продажи	Sales	ยอดขาย	အရောင်း	js/00-slova.js:174		машинный
+partnerStats.sales.net	Чистыми	Net	สุทธิ	အသားတင်	js/00-slova.js:177		машинный
+partnerStats.shares.partner	Партнёру · {pct} %	Partner · {pct} %	พาร์ทเนอร์ · {pct} %	မိတ်ဖက် · {pct} %	js/00-slova.js:179		машинный
+partnerStats.shares.partnerNoPct	Партнёру	Partner	พาร์ทเนอร์	မိတ်ဖက်	js/00-slova.js:180		машинный
+partnerStats.shares.ops	Опер-директору	Operations director	ผู้อำนวยการฝ่ายปฏิบัติการ	လုပ်ငန်းဆောင်ရွက်မှု ဒါရိုက်တာ	js/00-slova.js:182		машинный
+partnerStats.shares.open	Доли считаются при закрытии месяца.	Shares are calculated when the month closes.	ส่วนแบ่งคำนวณเมื่อปิดเดือน	ဝေစုကို လပိတ်ချိန်တွင် တွက်သည်။	js/00-slova.js:183		машинный
+partnerStats.wallet	На кошельке бизнеса	In the business wallet	ในกระเป๋าเงินของธุรกิจ	လုပ်ငန်း ပိုက်ဆံအိတ်ထဲတွင်	js/00-slova.js:184		машинный
+partnerStats.walletThrough	Зачислено по {month}	Credited through {month}	เข้าบัญชีถึง {month}	{month} အထိ ထည့်သွင်းပြီး	js/00-slova.js:185		машинный
+partnerStats.denyNote	Статистику бизнеса видит его партнёр.	Business statistics are visible to its partner.	สถิติธุรกิจดูได้เฉพาะพาร์ทเนอร์ของธุรกิจนั้น	လုပ်ငန်း စာရင်းအင်းကို ၎င်း၏ မိတ်ဖက်သာ မြင်နိုင်သည်။	js/00-slova.js:191		машинный
