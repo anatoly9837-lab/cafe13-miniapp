@@ -253,7 +253,7 @@ var TITLES = {
   barExpense: 'Затраты направления', curator: 'Направление «Бар»', barMoney: 'Доход и расход', myBiz: 'Бизнес',
   organizer: 'Мои мероприятия', eventNew: 'Новое мероприятие',
   eventManage: 'Мероприятие', eventEdit: 'Мероприятие', partner: 'Моё направление', serviceNew: 'Новая услуга',
-  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), opsStats: slovo('opsStats.title'), myStats: slovo('myStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), problem: slovo('problem.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
+  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), partnerStats: slovo('partnerStats.title'), opsStats: slovo('opsStats.title'), myStats: slovo('myStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), problem: slovo('problem.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
   tillPerson: 'Карточка человека', tillMembership: 'Членство', tillTopup: slovo('tillTopup.title'),
   tillDay: 'День кассы',
   masters: 'Слоты и мастера', masterReqs: 'Заявки в мастера', masterReq: 'Заявка в мастера',
@@ -332,7 +332,7 @@ var BACK = {
   eventManage: 'organizer',
   // правка недели возвращает на ТУ ЖЕ карточку: экрану нужен номер, поэтому пара {s, p}
   eventEdit: function () { return { s: 'event', p: EDT.id }; },
-  people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage', opsStats: 'manage', myStats: 'home',
+  people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage', opsStats: 'manage', myStats: 'home', partnerStats: 'home',
   // отчёт по ивенту — назад на ту страницу статистики, откуда пришли (её период цел)
   eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage',
   // #1152 «Доработка»: назад — на экран, с которого нажата R11, с его param (param живёт только в клиенте)
@@ -669,6 +669,8 @@ function go(screen, p) {
   if (screen === 'artStats' && current !== 'artStats') { AS.period = 'month'; AS.at = msToday(); loadArtStats(); }
   // шаг 34: на вход с «Управления» — текущий месяц; назад из отчёта — тот же период, но перечитан
   // №109 «б»: и архив — по нему строки «Прошедшие церемонии» (msTeaBlock); перечитывается на каждый вход
+  // шаг 35: вход с «Клуба» — текущий месяц, свои бизнесы перечитаны; вне WIRED экран закрыт (soon) — ручки не спрашиваем
+  if (screen === 'partnerStats' && current !== 'partnerStats' && !closed('partnerStats')) { PST.period = 'month'; PST.at = msToday(); PST.data = null; loadPartnerBiz(); }
   // шаг 33: вход с «Управления» — текущий месяц; вне WIRED экран закрыт (soon) — ручку не спрашиваем
   if (screen === 'opsStats' && current !== 'opsStats' && !closed('opsStats')) { OPS.period = 'month'; OPS.at = msToday(); loadOpsStats(); }
   if (screen === 'masterStats' && current !== 'masterStats') { if (current !== 'eventReport') { MST.period = 'month'; MST.at = msToday(); } loadMasterStats(); if (mayMasterStats()) loadHistory(); }
@@ -1269,6 +1271,11 @@ function doAction(a) {
     if (a === 'mst-prev') { mstMove(-1); return; }
     if (a === 'mst-next') { mstMove(1); return; }
     if (a === 'mst-retry') { loadMasterStats(); render(); return; }
+    if (a === 'ps-biz' && /^\d+$/.test(arg)) { if (PST.biz !== Number(arg)) { PST.biz = Number(arg); loadPartnerStats(); } render(); return; }
+    if (a === 'ps-period' && /^(day|week|month)$/.test(arg)) { if (PST.period !== arg) { PST.period = arg; loadPartnerStats(); } render(); return; }
+    if (a === 'ps-prev') { psMove(-1); return; }
+    if (a === 'ps-next') { psMove(1); return; }
+    if (a === 'ps-retry') { loadPartnerStats(); render(); return; }
     if (a === 'os-period' && /^(day|week|month)$/.test(arg)) { if (OPS.period !== arg) { OPS.period = arg; loadOpsStats(); } render(); return; }
     if (a === 'os-prev') { opsMove(-1); return; }
     if (a === 'os-next') { opsMove(1); return; }

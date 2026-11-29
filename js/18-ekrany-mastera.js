@@ -639,6 +639,113 @@ Object.assign(SCREENS, {
   }
 });
 
+/* ── шаг 35: статистика бизнеса партнёра (Cafe13KPG#1159, рецепт `_docs/recept/ekran/35/partnerStats.md`, miniapp#404; форма —
+   `/stats/partner`, api#198, в бою 38c5c28 `app/routers/stats.py:327`). Бизнесы — свои (`/partner/directions`, бой
+   `workers.py:91`), свой список PST.dirs — общий BW.dirs экрана «Работники» не трогается; выбор — `.seg` при двух и более.
+   Доли — только закрытого месяца (`shares.closed`), клиент их не считает; процента клуба сервер не отдаёт — «Клубу» без
+   процента. Кошелёк — та же пара `wallet`/`wallet_through`, что у шага 20 (fromWallet); нет пары — форма сломана.
+   Экран вне WIRED: дверь B0 на «Клубе» рисуется только при WIRED.partnerStats — её открывает координатор. ── */
+var PST = { biz: null, dirs: null, dirsFail: '', period: 'month', at: '', data: null, fail: '', deny: '', gen: 0, dirsGen: 0 };
+function mayPartnerStats() { return LIVE; }
+function psLabel(period, ymd) {
+  var s = csStart(period, ymd);
+  if (period === 'day') return slovo('partnerStats.period.dayLabel', { date: csDay(s) });
+  if (period === 'month') {
+    var w = bmMonth(Date.parse(s.slice(0, 8) + '15T12:00:00Z')).split(' ');
+    return slovo('partnerStats.period.monthLabel', { month: w[0], year: s.slice(0, 4) });
+  }
+  var e = csAdd(s, 6), a = s.split('-'), b = e.split('-');
+  return slovo('partnerStats.period.weekLabel', { from: Number(a[2]) + (a[1] === b[1] ? '' : ' ' + MONTHS[Number(a[1]) - 1]),
+                                                  to: Number(b[2]) + ' ' + MONTHS[Number(b[1]) - 1] });
+}
+/* Битая часть — отказ целиком; ответ о чужом бизнесе (business.id не тот, что спрошен) — тоже отказ. */
+function fromPartnerStats(d, biz) {
+  if (!d || typeof d !== 'object' || !d.business || d.business.id !== biz || !d.sales || typeof d.sales !== 'object' ||
+      !d.shares || typeof d.shares !== 'object' || typeof d.shares.closed !== 'boolean') return null;
+  var s = d.sales, h = d.shares, w = fromWallet(d);
+  if (!w) return null;
+  var out = { revenue: stNum(s.revenue, true), opex: stNum(s.opex, true), net: stNum(s.net, true), closed: h.closed,
+              partner: stNum(h.partner, true), club: stNum(h.club, true), ops: stNum(h.ops, true), pct: stNum(h.share_partner_pct, true),
+              wallet: w.sum, through: w.through };
+  if (stBad([out.revenue, out.opex, out.net, out.partner, out.club, out.ops, out.pct])) return null;
+  return out;
+}
+function loadPartnerStats() {
+  if (!mayPartnerStats() || PST.biz === null) return;
+  var gen = ++PST.gen, who = WHO, biz = PST.biz;
+  PST.data = null; PST.fail = ''; PST.deny = '';
+  api('GET', '/stats/partner?direction_id=' + biz + '&period=' + PST.period + '&at=' + PST.at).then(function (r) {
+    if (gen !== PST.gen || who !== WHO) return;
+    var got = r.status === 200 ? fromPartnerStats(r.data, biz) : null;
+    if (got) PST.data = got;
+    else if (r.status === 403) PST.deny = detailOf(r) || failText(r);
+    else PST.fail = failText(r);
+    if (current === 'partnerStats') render();
+  });
+}
+// свои бизнесы — на каждом входе; выбранный остаётся, если он ещё свой, иначе — первый
+function loadPartnerBiz() {
+  if (!mayPartnerStats()) return;
+  var gen = ++PST.dirsGen, who = WHO;
+  PST.dirs = null; PST.dirsFail = '';
+  api('GET', '/partner/directions').then(function (r) {
+    if (gen !== PST.dirsGen || who !== WHO) return;
+    var l = r.status === 200 ? fromMyBiz(r.data) : null;
+    PST.dirs = l; PST.dirsFail = l ? '' : denyText(r);
+    if (l && l.length) { if (!l.some(function (x) { return x.id === PST.biz; })) PST.biz = l[0].id; loadPartnerStats(); }
+    if (current === 'partnerStats') render();
+  });
+}
+function psMove(dir) {
+  if (dir > 0 && csStart(PST.period, PST.at) >= csStart(PST.period, msToday())) return;   // › погашена на текущем
+  PST.at = csShift(PST.period, PST.at, dir); loadPartnerStats(); render();
+}
+// одно место печати числа экрана: null — «нет данных» словом, а не нулём
+function psNum(v) {
+  return v === null ? '<span class="small">' + esc(slovo('partnerStats.noData')) + '</span>' : '<b class="num">' + esc(bmSum(v)) + '</b>';
+}
+Object.assign(SCREENS, {
+  partnerStats: function () {
+    var no = '<div class="card quiet"><div class="col"><b>' + esc(slovo('partnerStats.denyTitle')) + '</b>' +
+      '<span class="small">' + esc(slovo('partnerStats.denyNote')) + '</span></div></div>';
+    if (!mayPartnerStats()) return no;
+    var dirs = PST.dirs;
+    if (!dirs) return '<div class="card quiet"><span class="small">' + esc(PST.dirsFail || slovo('partnerStats.loading')) + '</span></div>';
+    if (!dirs.length) return no;
+    var pick = dirs.length < 2 ? '' : '<div class="seg">' + dirs.map(function (x) {
+      return '<button type="button" data-action="ps-biz:' + x.id + '" aria-pressed="' + (PST.biz === x.id) + '">' + esc(x.title) + '</button>';
+    }).join('') + '</div>';
+    // ключ — литералом у каждого разреза: склеенный из частей ключ прибору (slova-klyuchi) не проверить
+    var P = [['day', slovo('partnerStats.period.day')], ['week', slovo('partnerStats.period.week')], ['month', slovo('partnerStats.period.month')]];
+    var seg = pick + '<div class="seg">' + P.map(function (x) {
+      return '<button type="button" data-action="ps-period:' + x[0] + '" aria-pressed="' + (PST.period === x[0]) + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+    var last = csStart(PST.period, PST.at) >= csStart(PST.period, msToday());
+    var nav = '<div class="row"><button type="button" class="icon-btn" data-action="ps-prev" aria-label="' + esc(slovo('partnerStats.period.prev')) + '">‹</button>' +
+      '<b>' + esc(psLabel(PST.period, PST.at)) + '</b>' +
+      '<button type="button" class="icon-btn" data-action="ps-next" aria-label="' + esc(slovo('partnerStats.period.next')) + '"' + (last ? ' disabled' : '') + '>›</button></div>' +
+      '<span class="small">' + esc(slovo('partnerStats.period.clockNote')) + '</span>';
+    if (PST.deny) return seg + nav + '<div class="deny" role="alert">' + svg(ICON.info) + '<span class="verbatim">' + esc(PST.deny) + '</span></div>';
+    if (PST.fail) return seg + nav + '<div class="card quiet"><div class="row"><span class="small">' + esc(slovo('partnerStats.error')) + '</span>' +
+      '<button type="button" class="btn quiet" data-action="ps-retry">' + esc(slovo('partnerStats.retry')) + '</button></div></div>';
+    if (!PST.data) return seg + nav + '<div class="card quiet"><span class="small">' + esc(slovo('partnerStats.loading')) + '</span></div>';
+    var s = PST.data;
+    var row = function (label, html) { return '<div><span class="small">' + esc(label) + '</span>' + html + '</div>'; };
+    var S = '<div class="card"><b>' + esc(slovo('partnerStats.sales.title')) + '</b><div class="rows">' + row(slovo('partnerStats.sales.revenue'), psNum(s.revenue)) +
+      row(slovo('partnerStats.sales.opex'), psNum(s.opex)) + row(slovo('partnerStats.sales.net'), psNum(s.net)) + '</div></div>';
+    // H1 — словом вместо долей: день, неделя и незакрытый месяц (`closed: false`); клиент доли не считает.
+    // «Опер-директору» — только при ops не null: null — его строки за месяц нет, строки нет вовсе (рецепт)
+    var H = '<div class="card"><b>' + esc(slovo('partnerStats.shares.title')) + '</b>' + (!s.closed
+        ? '<span class="small">' + esc(slovo('partnerStats.shares.open')) + '</span>'
+        : '<div class="rows">' + row(s.pct === null ? slovo('partnerStats.shares.partnerNoPct') : slovo('partnerStats.shares.partner', { pct: String(s.pct) }), psNum(s.partner)) +
+          row(slovo('partnerStats.shares.club'), psNum(s.club)) + (s.ops === null ? '' : row(slovo('partnerStats.shares.ops'), psNum(s.ops))) + '</div>') + '</div>';
+    // `wallet_through` — конец периода: месяц у мгновения перед ним (как шаг 20)
+    var W = '<div class="card"><div class="rows">' + row(slovo('partnerStats.wallet'), psNum(s.wallet)) + '</div>' +
+      (s.through ? '<span class="small">' + esc(slovo('partnerStats.walletThrough', { month: bmMonth(Date.parse(s.through) - 1).toLowerCase() })) + '</span>' : '') + '</div>';
+    return seg + nav + S + H + W;
+  },
+});
+
 /* ── шаг 33: статистика опер-директора (Cafe13KPG#1158, рецепт `_docs/recept/ekran/33/opsStats.md`, miniapp#405; форма —
    `/stats/ops`, api#197, в бою 38c5c28 `app/routers/stats.py:262`). Право — `mayOps()` (сервер `_is_ops`). Числа — как у
    шага 34: null — «нет данных», 0 — нулём, битое — отказ целиком. Ключа `money` нет — карточки «Мои {pct} %» нет
