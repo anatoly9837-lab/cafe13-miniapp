@@ -348,7 +348,7 @@ const LIVE_SHOTS = [
    [{ role: 'worker', direction_id: 9 }],
    { '/directions': [{ id: 9, title: 'Чайная у моря', is_active: true, is_open: true }],
      '/bar/orders/N/state': ОТВЕТ(403, { detail: 'это делает бар или куратор направления' }),
-     '/bar/orders': [{ id: 3, number: '261018-03', state: 'new', place: 'к столу 3', pay_method: 'balance',
+     '/bar/orders': [{ id: 3, number: '261018-03', state: 'new', place: 'к столу', pay_method: 'account',
                        created_at: '2026-10-18T12:00:00+00:00', accepted_at: null, ready_at: null, served_at: null,
                        received_at: null, member_id: 2, first_name: 'Гость', last_name: '', photo_url: null,
                        items: [{ product_id: 1, qty: 1, title: 'Лимонад' }] }] },
