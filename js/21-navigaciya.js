@@ -609,7 +609,7 @@ function demoWork(screen, p) {
    сервера нет, а «ничего не случилось» на нажатие — дефект, уже бывший у нас
    (Cafe13KPG#338). Поэтому нажатие отвечает словами, что это демонстрация. */
 var DEMO_SENDS = ['p-give', 'p-ask', 'p-back', 'p-lvrevoke', 'p-outyes', 'p-reload', 'c-add', 'c-off', 'c-edit-save', 'c-group-theirs', 'c-group-mine', 'c-recipe',
-                  'c-review', 'c-approve', 'c-hide', 'c-back-send', 'c-reload', 'b-send', 'book-retry',
+                  'c-review', 'c-approve', 'c-photo-ok', 'c-hide', 'c-back-send', 'c-reload', 'b-send', 'book-retry',
                   'tp-send', 'tp-reload', 'td-cancel', 'td-reload', 'bw-send', 'bw-revoke'];
 
 function go(screen, p) {
@@ -994,6 +994,7 @@ function doAction(a) {
       if (a === 'c-recipe') { recipeSave(Number(arg)); return; }
       if (a === 'c-review') { cardState(Number(arg), 'review'); return; }
       if (a === 'c-approve') { cardState(Number(arg), 'active'); return; }
+      if (a === 'c-photo-ok') { cardShotApprove(Number(arg)); return; }   // #1164
       if (a === 'c-hide') { cardState(Number(arg), 'hidden'); return; }
       if (a === 'c-back-send') {
         if (!CARD.reason.trim()) { CARD.err = ''; CARD.deny = 'Напишите причину — её прочтёт бар.'; haptic('warn'); render(); return; }
