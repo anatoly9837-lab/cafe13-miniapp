@@ -1117,7 +1117,7 @@ function afishaHome() {
    miniapp#508, 661cfbb). Закрытый экран (нет в карте или не true) в живом: блока «Фото» в форме нет, `photo_ids` не уходит. Показ снимков на карточке от флага не зависит: нет `photos` в
    ответе — блока нет (F5). Вне Telegram (витрина, опись) блок виден везде и в сеть не ходит. */
 // экрана нет в карте — он закрыт: fotoOn ждёт строгое true, новая форма с загрузкой открывается только строкой здесь
-var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true };
+var FOTO_ON = { eventNew: true, eventEdit: true, teaHold: true, masterApply: true, problem: true };   // problem — #1152, POST /problems берёт photo_ids (api db6dbbd)
 function fotoOn(form) { return FOTO_ON[form] === true; }
 var FOTO_URL = { up: function () { return '/photos'; }, del: function (id) { return '/photos/' + id + '/delete'; } };
 var FOTO_MAX = 3, FOTO_IN_MAX = 8 * 1024 * 1024, FOTO_SIDE = 1600, FOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -1186,7 +1186,7 @@ function fotoShrink(file) {
 }
 // набранное в полях формы снимается ДО перерисовки: экраны рисуют поля из своего состояния, а не из DOM
 var FOTO_GRAB = { eventNew: function () { grabForm(EVENT_FIELDS); }, eventEdit: function () { editGrab(); },
-                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); } };
+                  masterApply: function () { msfGrab(); }, teaHold: function () { teaGrab(); }, problem: function () { prbGrab(); } };
 function fotoRedraw(form) { if (current !== form) return; if (FOTO_GRAB[form]) FOTO_GRAB[form](); render(); }
 // кнопки кадра: `foto-del:<экран>:<номер кадра>`, `foto-first:…` (doAction в js/21 режет первое двоеточие)
 function fotoAction(a, arg) {
