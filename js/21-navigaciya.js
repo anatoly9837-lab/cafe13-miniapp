@@ -253,7 +253,7 @@ var TITLES = {
   barExpense: 'Затраты направления', curator: 'Направление «Бар»', barMoney: 'Доход и расход', myBiz: 'Бизнес',
   organizer: 'Мои мероприятия', eventNew: 'Новое мероприятие',
   eventManage: 'Мероприятие', eventEdit: 'Мероприятие', partner: 'Моё направление', serviceNew: 'Новая услуга',
-  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
+  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), problem: slovo('problem.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
   tillPerson: 'Карточка человека', tillMembership: 'Членство', tillTopup: slovo('tillTopup.title'),
   tillDay: 'День кассы',
   masters: 'Слоты и мастера', masterReqs: 'Заявки в мастера', masterReq: 'Заявка в мастера',
@@ -334,9 +334,9 @@ var BACK = {
   eventEdit: function () { return { s: 'event', p: EDT.id }; },
   people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage',
   // отчёт по ивенту — назад на ту страницу статистики, откуда пришли (её период цел)
-  eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage', roleAccount: 'home', topupReq: 'topupQueue', memberRequests: 'home',
+  eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage', problem: 'manage', roleAccount: 'home', topupReq: 'topupQueue', memberRequests: 'home',
   // шаг 42 (рецепт 42/sostav.md, «Что сборка обязана тронуть»)
-  teaMasters: 'guest', teaMaster: 'teaMasters', teaBook: 'teaMaster', teaToMe: 'home', teaApply: 'home', teaHold: function () { return THF.again ? 'masterStats' : 'home'; }, teaReqs: 'masters', teaReq: 'teaReqs', teaBooks: 'masters', teaBookReq: 'teaBooks',
+  teaMasters: 'guest', teaMaster: 'teaMasters', teaBook: 'teaMaster', teaToMe: 'home', teaApply: 'home', teaHold: function () { return THF.again ? 'masterStats' : 'home'; }, teaReqs: 'manage', teaReq: 'teaReqs', teaBooks: 'masters', teaBookReq: 'teaBooks',
   teaJoin: function () { return typeof CAL !== 'undefined' && CAL.ret ? 'calendar' : 'events'; },
   masters: 'manage', masterReqs: 'masters', masterReq: 'masterReqs', masterEvents: 'masters', masterEvent: 'masterEvents', masterList: 'masters', masterApply: 'home',
   payouts: 'manage', payout: 'payouts', businesses: 'manage', partnerApply: 'home', partnerReqs: 'manage', partnerReq: 'partnerReqs', bizWorkers: 'home', bizMoney: 'home', myBiz: 'home',
@@ -1291,6 +1291,7 @@ function doAction(a) {
     }
     if (a === 'msf-minus' && MSF.extra > 0) { MSF.extra -= 1; render(); return; }
     if (a === 'ms-send') { sendMaster(); return; }
+    if (a === 'prb-send') { sendProblem(); return; }
     if (a === 'ms-yes' && mayMasters()) { decideMaster(Number(arg), 'approved'); return; }
     // форму отказа видит и витрина (опись снимет её состояние); отправка вне Telegram не уходит — decideMaster
     if (a === 'ms-ask' && (mayMasters() || !LIVE) && !MR.busy) { MR.ask = Number(arg); MR.note = ''; MR.qErr = ''; render(); return; }

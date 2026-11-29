@@ -71,7 +71,7 @@
 | `42` | `home-dovody` | — | 5356 | 4 | 0 |
 | `42` | `home` | — | 10161 | 7 | 15 |
 | `42` | `masters-dovody` | — | 976 | 0 | 0 |
-| `42` | `masters` | — | 3832 | 4 | 3 |
+| `42` | `masters` | — | 4026 | 4 | 2 |
 | `42` | `razvilki` | — | 7288 | 3 | 0 |
 | `42` | `sostav-dovody` | — | 3991 | 2 | 0 |
 | `42` | `sostav` | — | 11841 | 4 | 0 |
@@ -92,9 +92,9 @@
 | `42` | `teaMasters-dovody` | — | 1634 | 0 | 0 |
 | `42` | `teaMasters` | — | 4421 | 8 | 5 |
 | `42` | `teaReq-dovody` | — | 1612 | 0 | 0 |
-| `42` | `teaReq` | — | 4528 | 5 | 17 |
+| `42` | `teaReq` | — | 5047 | 5 | 17 |
 | `42` | `teaReqs-dovody` | — | 751 | 0 | 0 |
-| `42` | `teaReqs` | — | 2957 | 5 | 10 |
+| `42` | `teaReqs` | — | 4168 | 5 | 10 |
 | `42` | `teaToMe` | — | 16251 | 9 | 12 |
 | `43` | `calendar-dovody` | — | 17288 | 6 | 0 |
 | `43` | `calendar` | — | 20431 | 10 | 41 |
@@ -140,6 +140,9 @@
 | `popolnenie` | `sostav` | — | 4762 | 4 | 0 |
 | `popolnenie` | `tillTopup` | — | 12084 | 10 | 12 |
 | `popolnenie` | `topup` | — | 6847 | 4 | 0 |
+| `problem` | `problem-dovody` | — | 3162 | 0 | 0 |
+| `problem` | `problem` | — | 7177 | 5 | 14 |
+| `problem` | `sostav` | — | 5388 | 3 | 0 |
 | `soglasie` | `consent-dovody` | — | 747 | 2 | 0 |
 | `soglasie` | `consent` | — | 4237 | 3 | 8 |
 | `soglasie` | `consentFull-dovody` | — | 761 | 1 | 0 |
