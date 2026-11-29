@@ -832,10 +832,10 @@ function clientVersion() { var m = /^v[0-9]{1,6}(?=\s|$)/.exec(VERSION); return 
 // Форма берёт СТАТИЧЕСКОЕ: слово PRB_SLOVO (название = слово навигации, js/21 TABS), затем только ЗНАЧЕНИЯ TITLES
 // (не геттеры). Пустое/из пробелов не годится. Иначе ключ — для экрана вне каталога; bar, teaReq, teaMaster,
 // teaBookReq пока на этой страховке — их называет дизайнер
-var PRB_SLOVO = { home: 'problem.screen.home', guest: 'problem.screen.guest', calendar: 'calendar.title' };
+var PRB_SLOVO = { home: function () { return slovo('problem.screen.home'); }, guest: function () { return slovo('problem.screen.guest'); }, calendar: function () { return slovo('calendar.title'); } };
 function prbTitle(k) {
-  var w = Object.prototype.hasOwnProperty.call(PRB_SLOVO, k) ? PRB_SLOVO[k] : '', s = w ? slovo(w) : '';
-  s = s === w ? '' : s.trim();   // slovo без слова отдаёт сам ключ словаря
+  var s = Object.prototype.hasOwnProperty.call(PRB_SLOVO, k) ? PRB_SLOVO[k]() : '';   // ключи литералами: их судит slova-klyuchi
+  s = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(s) ? '' : s.trim();   // slovo без слова отдаёт сам ключ словаря («a.b»)
   var d = s ? null : Object.getOwnPropertyDescriptor(TITLES, k);
   if (d && 'value' in d && typeof d.value === 'string') s = d.value.trim();
   return s || k;
