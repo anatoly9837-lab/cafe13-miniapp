@@ -5542,18 +5542,32 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.ctx.close();
     }
     {
-      // ms-dver: без своих ивентов двери M0 нет — арт-директор группу «Ивенты» видит (artStats), своих ивентов не ведёт;
-      // прямой вход — «Сюда нельзя» без запроса. Положительный контроль — мастер (тот же go34 выше)
+      // ms-dver: без своих ивентов двери M0 нет. С #588 (№120) арт-директор ивенты заводит — значит, ведёт свои,
+      // и «artStats есть, своих нет» больше не бывает (artStats = art_director|admin, оба заводят). Фикстура —
+      // операционный директор: «Управление» у него открыто (mayOps), права заводить нет, мастером не числится.
+      // Прямой вход — «Сюда нельзя» без запроса. Положительный контроль — мастер (go34 выше) и ms-dver-ardir ниже
       const n = 'ms-dver';
-      const ART = clone(OWNER); ART.roles = [{ role: 'art_director', direction_id: null }];
-      const s = await msopen(ART, () => json(200, MS_RESP()));
+      const OPS = clone(OWNER); OPS.roles = [{ role: 'ops_director', direction_id: null }];
+      const s = await msopen(OPS, () => json(200, MS_RESP()));
       await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
-      if (!(await s.p.$('#view [data-go="artStats"]'))) bad.push(`${n}: у арт-директора нет группы «Ивенты» — контроль мёртв`);
+      if ((await s.view()).includes('Сюда нельзя') || !(await s.p.$('#view [data-go]'))) bad.push(`${n}: «Управление» у операционного директора не открылось — контроль мёртв`);
       const own = await s.p.evaluate(() => mayOwnEvents());
-      if (own) bad.push(`${n}: фикстура арт-директора ведёт свои ивенты — контроль не различает`);
+      if (own) bad.push(`${n}: фикстура операционного директора ведёт свои ивенты — контроль не различает`);
       if (await s.p.$('#view [data-go="masterStats"]')) bad.push(`${n}: дверь «Статистика мастера» без своих ивентов`);
       await s.p.evaluate(() => go('masterStats')); await s.p.waitForTimeout(300);
       if (!(await s.view()).includes(await W(s, 'masterStats.denyTitle')) || s.calls.some(c => /\/stats\/master/.test(c.url))) bad.push(`${n}: экран открылся без своих ивентов или ручку спросили`);
+      await s.ctx.close();
+    }
+    {
+      // ms-dver-ardir (#588, №120): арт-директор заводит ивенты — ведёт свои; дверь «Статистика мастера» у него есть.
+      // Сервер /stats/master роли не требует (cafe13-api 6d27a88 stats.py:638) — дверь не ведёт в отказ
+      const n = 'ms-dver-ardir';
+      const ART = clone(OWNER); ART.roles = [{ role: 'art_director', direction_id: null }];
+      const s = await msopen(ART, () => json(200, MS_RESP()));
+      await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
+      if (!(await s.p.evaluate(() => mayOwnEvents()))) bad.push(`${n}: арт-директор не ведёт своих ивентов, хотя заводит`);
+      if (!(await s.p.$('#view [data-go="masterStats"]'))) bad.push(`${n}: у арт-директора нет двери «Статистика мастера»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
     }
   }
@@ -9761,7 +9775,8 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     // и кнопки нет.
     for (const [name, me, want] of [
       ['sozdat-knopka-rol', json(200, OWNER), true],
-      ['sozdat-knopka-kurator', json(200, curatorOnly), true],
+      // куратор направления без уровня — БЕЗ кнопки: №120, api#246 снял curator из `_may_create`
+      ['sozdat-knopka-kurator', json(200, curatorOnly), false],
       ['sozdat-knopka-uroven', json(200, levelOrg), true],
       ['sozdat-knopka-chlen', json(200, member), false]]) {
       const s = await open(true, true, me, null, null, null, evReply(json(200, [])), null, NOWFIX);
@@ -10277,6 +10292,23 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       const sent = s.calls.filter(c => c.method === 'POST');
       if (sent.length) bad.push(`sozdat-net-prava: прямой вызов createEvent() отправил ${sent.length} запрос`);
       if (s.errs.length) bad.push(`sozdat-net-prava: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+
+    /* Арт-директор заводит мероприятия: сервер пускает (`_may_create`, cafe13-api app/routers/events.py —
+       "director", "staff", "head", "curator", "art_director"), а перечень клиента роли не называл, и форма
+       ему говорила «заводят не все» (Cafe13KPG#588). Свидетель — ТОЛЬКО art_director: уровень member и ни
+       одной роли из прочего перечня, иначе мутация «снять art_director» прошла бы по чужой ветви. */
+    {
+      const ardir = clone(member); ardir.roles = [{ role: 'art_director' }];
+      const s = await open(true, true, json(200, ardir), null, null, null,
+                           evReply(json(200, [])), null, NOWFIX);
+      await s.p.evaluate(() => go('eventNew'));
+      await s.p.waitForTimeout(150);
+      if (!(await s.p.$('#f-title')) || (await s.view()).includes('Мероприятия заводят не все'))
+        bad.push('sozdat-ardir: «Новое мероприятие» арт-директору — отказ «заводят не все», а сервер его пускает (_may_create, Cafe13KPG#588)');
+      if (!(await s.p.evaluate(() => mayCreateEvent()))) bad.push('sozdat-ardir: mayCreateEvent() ложно у art_director');
+      if (s.errs.length) bad.push(`sozdat-ardir: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
     }
   }
