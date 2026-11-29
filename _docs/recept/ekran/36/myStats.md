@@ -39,6 +39,7 @@
 | `T` заголовок | `myStats.topups.title` | `Пополнения` |
 | `T` строки | `myStats.topups.amount` · `myStats.topups.count` | `Пополнено` — `topups.amount` ฿; `Пополнений` — `topups.count` — состав ПРЕДПОЛОЖЕНИЕ |
 | `T1` пополнений нет | `myStats.topups.none` | `Пополнений в этом периоде не было.` — при `topups.count` 0 (`amount: 0`): `Пополнений 0` числом, фраза ВМЕСТО `Пополнено`; то же правило |
+| `D` заголовок | `myStats.money.title` | `Мой счёт` — как `masterStats.money.title` |
 | `D` строка | `myStats.money.balance` | `На счёте` — `money.balance` — без окна; ПРЕДПОЛОЖЕНИЕ |
 | `D2` под `D`, ВСЕГДА | `myStats.money.nowNote` | `На счёте — на сегодня, а не за период.` |
 | `L` заголовок | `myStats.list.title` | `Ивенты периода` |
