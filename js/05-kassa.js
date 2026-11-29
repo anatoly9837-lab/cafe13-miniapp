@@ -372,21 +372,23 @@ var TD_UNDO = { membership: 1, topup: 1, event: 1, service: 1 };
    На бою `02f0ac6` сервер говорит правду сам (`till.py`: «возврата за запись в
    приложении пока нет…»), подмена снята — о выкладке сказал сторож батареи. */
 
-// Строка без чего-нибудь нужного — отказ целиком: день с выпавшей строкой
-// выглядит полным. Итог, не сходящийся со строками, снимает только ЧИСЛА
-// (итог и суммы по способу — производные), а строки остаются: они печатаются
-// из ответа дословно (кадр E36g, designer-55).
+// НЕЧИТАЕМАЯ строка (нет id, суммы, времени; вид или способ не строкой; битые ссылки отмены) — пропуск ОДНОЙ
+// строки, а не отказ дня (Cafe13KPG#718, решение координатора в карточке): счёт пропущенных — `skipped`, и экран
+// говорит о нём фразой в конце списка, так что день с выпавшей строкой полным не выглядит. Отказ целиком — только
+// у оболочки ответа (rows, count_live, total_live). Итог, не сходящийся со строками, снимает только ЧИСЛА
+// (итог и суммы по способу — производные), а строки остаются: они печатаются из ответа дословно (кадр E36g).
+// При skipped > 0 сумма не проверяется (сумма пропущенной неизвестна), счёт — вилкой live ≤ count_live ≤ live + skipped.
 function fromTillDay(d) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.rows) || typeof d.count_live !== 'number') return null;
-  var total = num(d.total_live), rows = [], sum = 0, live = 0, by = { cash: 0, card: 0, account: 0 };
+  var total = num(d.total_live), rows = [], sum = 0, live = 0, skipped = 0, by = { cash: 0, card: 0, account: 0 };
   if (!isFinite(total)) return null;
   for (var i = 0; i < d.rows.length; i++) {
     var r = d.rows[i], amt = r && num(r.amount);
     // вид и способ — строкой, но НЕ из перечня: незнакомое показывается нейтрально (см. TD_OTHER_KIND)
-    if (!r || typeof r.id !== 'number' || typeof r.kind !== 'string' || typeof r.method !== 'string' || !(amt >= 0) || !hm(r.at)) return null;
-    if ((r.cancels_id !== null && typeof r.cancels_id !== 'number') ||
+    if (!r || typeof r.id !== 'number' || typeof r.kind !== 'string' || typeof r.method !== 'string' || !(amt >= 0) || !hm(r.at) ||
+        (r.cancels_id !== null && typeof r.cancels_id !== 'number') ||
         (r.cancelled_by !== null && typeof r.cancelled_by !== 'number') ||
-        (r.note !== null && typeof r.note !== 'string')) return null;
+        (r.note !== null && typeof r.note !== 'string')) { skipped++; continue; }
     // заметка строки — дословно и только у услуги: «заказ бара N» там
     // соглашение, а не схема, его может набрать и кассир (designer-55)
     var row = { id: r.id, kind: r.kind, amount: amt, time: hm(r.at), how: TD_HOW[r.method] || TD_OTHER_HOW,
@@ -396,8 +398,8 @@ function fromTillDay(d) {
     if (!row.undo && !row.gone) { live++; sum += amt; if (TD_HOW[r.method]) by[r.method] = Math.round((by[r.method] + amt) * 100) / 100; }
     rows.push(row);
   }
-  return { rows: rows, total: total, count: live, by: by,
-           odd: live !== d.count_live || Math.abs(sum - total) > 0.005 };
+  return { rows: rows, total: total, count: live, by: by, skipped: skipped,
+           odd: skipped ? !(live <= d.count_live && d.count_live <= live + skipped) : live !== d.count_live || Math.abs(sum - total) > 0.005 };
 }
 
 function tillDayLoad() {
@@ -908,14 +910,39 @@ function confirmReceived() {
 }
 
 var ME_GEN = 0;
+/* Свежий /me с ДРУГИМИ правами (Cafe13KPG#455): роль или выданные роли не те, что применены на старте.
+   Применять посреди сеанса нельзя — сменится панель вкладок и экран под пальцем; поэтому ответ лежит
+   здесь, над экраном строка «обновите», и применяется он только нажатием. Любое полное применение
+   (applyMe: старт, переключение теста) его снимает. */
+var ME_NEW = null;
+function accessSig(x) {
+  return JSON.stringify([x.role, (x.grants || []).map(function (g) { return g.role + ':' + (g.dir == null ? '' : g.dir); }).sort()]);
+}
+function meStrip() {
+  if (!LIVE || !ME_NEW || bare()) return '';
+  return '<div class="card me-new"><div class="row"><span class="col"><b>Ваши права в клубе изменились</b>' +
+    '<span class="small">Нажмите «Обновить» — новые права применятся без перезагрузки.</span></span>' +
+    '<button type="button" class="btn mini" data-action="me-apply">Обновить</button></div></div>';
+}
 function refreshMe() {
   // поздний ответ прежнего перечитывания молчит: свежее уже в пути
-  var gen = ++ME_GEN;
+  var gen = ++ME_GEN, who = WHO;
   api('GET', '/me').then(function (r) {
     if (gen !== ME_GEN) return;
     var me = r.status === 200 ? fromMe(r.data) : null;
     // не ответил — остаток остаётся прежним, а не обнуляется: известное не затирается пустым (Cafe13KPG#638)
     if (!me || !DATA.member) return;
+    // ответ о прежнем человеке после переключения теста — не о нём
+    if (who !== WHO || TEST.busy) return;
+    var had = !!ME_NEW;
+    ME_NEW = accessSig(me) !== accessSig(DATA) ? me : null;
+    // строка встаёт над экраном без перерисовки: набранное в полях остаётся (render её сохранит — meStrip)
+    var view = document.getElementById('view'), strip = view && view.querySelector('.me-new');
+    if (ME_NEW && !had && view && !strip) {
+      var ts = view.querySelector('.test-strip');      // порядок тот же, что у render: полоса теста выше
+      if (ts) ts.insertAdjacentHTML('afterend', meStrip()); else view.insertAdjacentHTML('afterbegin', meStrip());
+    }
+    if (!ME_NEW && strip) strip.remove();
     var was = DATA.member.balance;
     DATA.member.balance = me.member.balance;
     if (was === me.member.balance) return;
@@ -957,8 +984,11 @@ window.addEventListener('focus', onReturn);
    полосой над каждым экраном — иначе запись глазами куратора легко
    принять за настоящую.
    Право на солнышко — по СВОИМ ролям (SELF), а не по ролям того, чьими
-   глазами смотрим: иначе из просмотра куратора не вернуться. */
-var TEST = { on: false, as: null, people: null, fail: '', health: '', busy: false };
+   глазами смотрим: иначе из просмотра куратора не вернуться.
+   ВХОД В ТЕСТ = ВЫБОР ЧЕЛОВЕКА (слово владельца 27.10.2026, Cafe13KPG#408: «в тест нельзя заходить без роли
+   (человека)»). Состояния «Вы сами» нет: «Войти» только открывает список (pick), а тестовым экран становится
+   нажатием на человека. Цена названа в карточке: тестовую базу СОБОЙ не посмотреть — нужен человек с ролями. */
+var TEST = { on: false, as: null, pick: false, people: null, fail: '', health: '', busy: false };
 var SELF = [];
 
 function personWords(p) {
@@ -989,7 +1019,7 @@ function loadHealth() {
 }
 function loadPeople() {
   TEST.people = null; TEST.fail = '';
-  api('GET', '/act-as/people').then(function (r) {
+  api('GET', '/act-as/people', undefined, { on: true, as: null }).then(function (r) {
     var detail = detailOf(r);
     var ppl = r.status === 200 ? fromPeople(r.data) : null;
     if (ppl) TEST.people = ppl;
@@ -1029,6 +1059,7 @@ function switchTo(on, as) {
     peopleReset(); PEOPLE.card = null; PEOPLE.list = null; PEOPLE.fail = ''; PEOPLE.gen++;
     cardReset(); CARDS.list = null; CARDS.fail = ''; CARDS.gen++;
     if (!on) TEST.people = null;
+    TEST.pick = false;
     applyMe(me);
     haptic('ok');
     go(startScreen());
@@ -1037,10 +1068,10 @@ function switchTo(on, as) {
 function testStrip() {
   if (!LIVE || !TEST.on) return '';
   return '<div class="test-strip"><span class="col"><b>Тестовая база</b><span class="small">' +
-    (TEST.as ? 'Смотрите как ' + esc(TEST.as.name) + ' · ' + esc(TEST.as.what) : 'Вы сами') +
-    ' · деньги ненастоящие</span></span>' +
-    (TEST.busy ? '' : TEST.as ? '<button type="button" class="btn mini" data-action="test-self">Выйти из просмотра</button>'
-                              : '<button type="button" class="btn mini" data-action="test-off">Выйти из теста</button>') +
+    (TEST.as ? 'Смотрите как ' + esc(TEST.as.name) + ' · ' + esc(TEST.as.what) + ' · ' : '') +
+    'деньги ненастоящие</span></span>' +
+    // одна кнопка: «Выйти из просмотра» оставляла тест без человека — то самое снятое состояние (#408)
+    (TEST.busy ? '' : '<button type="button" class="btn mini" data-action="test-off">Выйти из теста</button>') +
   '</div>';
 }
 
