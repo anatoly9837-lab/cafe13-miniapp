@@ -802,7 +802,7 @@ Object.assign(SCREENS, {
   },
 });
 
-/* ── #1152: «Сообщить о проблеме» (фича владельца Cafe13KPG#1152; рецепта дизайнера ещё нет — экран черновиком по образцу
+/* ── #1152: «Сообщить о проблеме» (фича владельца Cafe13KPG#1152; экран по образцу
    masterApply: текст + блок «Фото» шага 44) ── Снимок формы сервера (cafe13-api db6dbbd, рука api-chay-w1-e1, 29.11):
    `POST /problems` по подписи initData, тело {text: 1..4000 после обрезки краёв, photo_ids?: [int] 0..3}, лишнее поле — 422.
    Снимки — тем же `POST /photos`, что у masterApply; после отправки снимок уходит к замечанию (удалить нельзя, 409).
@@ -811,6 +811,7 @@ Object.assign(SCREENS, {
    photo_not_yours; 503 photos_off; 401 — нет подписи. Слова отказа печатаются как есть (denyText).
    Право — ровно предикат сервера: роль art_director или ops_director, БЕЗ admin, и не в тестовом режиме (сервер
    отказывает и X-Act-As, и X-Test-Mode без человека). Ручки «могу ли я» нет: решает /me (DATA.grants).
+   Рецепт — `_docs/recept/ekran/problem/problem.md` (designer2-63, miniapp#534), кадры R0–R10, отличия Д1–Д4.
    ⚠ Экран вне WIRED: дверь на «Управлении» прячет closed('problem'), открывает её координатор, когда путь в бою. */
 var PRB = { text: '', err: '', busy: false };
 var PRB_MAX = 4000;
@@ -838,6 +839,9 @@ function sendProblem() {
       go('manage'); return;
     }
     PRB.err = denyText(r);
+    // Д4 (рецепт problem.md): 409 photo_not_yours — черновик снимка уже не наш (убран за сутки или прикреплён): кадры
+    // снимаются, текст остаётся; опознание по `code`, не по словам (Cafe13KPG#914)
+    if (r.status === 409 && codeOf(r) === 'photo_not_yours') fotoDone('problem');
     if (current === 'problem') render();
   });
 }
@@ -850,7 +854,7 @@ Object.assign(SCREENS, {
       '<div class="field"><label for="prb-text">' + esc(slovo('problem.text.label')) + '</label>' +
         '<textarea id="prb-text" rows="6" maxlength="' + PRB_MAX + '">' + esc(PRB.text) + '</textarea>' +
         '<span class="small">' + esc(slovo('problem.text.note')) + '</span></div>' +
-      fotoBlock('problem', slovo('problem.shot')) +
+      fotoBlock('problem', slovo('problem.shot'), '', slovo('problem.shotNote')) +
       (PRB.err ? '<div class="deny" role="alert">' + svg(ICON.info) + '<span class="verbatim">' + esc(PRB.err) + '</span></div>' : '') +
       (fotoBusy('problem') && !PRB.busy ? fotoWaitBtn()
         : '<button type="button" class="btn" data-action="prb-send"' + (PRB.busy ? ' disabled' : '') + '>' +

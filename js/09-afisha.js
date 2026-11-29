@@ -1142,19 +1142,21 @@ function fotoBody(form, body) { if (LIVE && fotoOn(form) && FOTO[form]) body.pho
 function fotoDone(form) { delete FOTO[form]; }
 /* Блок «Фото» формы (masterApply.md P1–P9). addWord / frozenWord — слова экрана, которые зовущий берёт из словаря
    сам: признаки рецепта (`v-oblasti … eventNew 'foto.add'`, `… eventEdit 'foto.frozen'`) считают ключ в теле экрана.
-   frozenWord задан — событие согласовано (eventEdit.md): кадры без действий, F6 вместо кнопок. */
-function fotoBlock(form, addWord, frozenWord) {
+   frozenWord задан — событие согласовано (eventEdit.md): кадры без действий, F6 вместо кнопок.
+   noteWord задан — своя строка под «Фото» вместо общей и БЕЗ «Сделать первым» (рецепт problem/problem.md Д3: снимки
+   замечания не показываются альбомом, первого среди них нет). */
+function fotoBlock(form, addWord, frozenWord, noteWord) {
   if (!fotoForm(form)) return '';
   var b = FOTO[form] || fotoOf(form, null, []), n = b.list.length;
   if (frozenWord) return '<div class="card"><div class="col"><span class="label">' + esc(slovo('foto.label')) + '</span>' +
     teaAlbum(b.list, null, true) + '<span class="small">' + esc(frozenWord) + '</span></div></div>';
   var squeezed = b.list.some(function (f) { return f.squeezed; });
   return '<div class="card"><div class="col"><span class="label">' + esc(slovo('foto.label')) + '</span>' +
-    '<span class="small">' + esc(slovo('foto.note')) + '</span>' +
+    '<span class="small">' + esc(noteWord || slovo('foto.note')) + '</span>' +
     teaAlbum(b.list, function (f, i) {
       return '<div class="album-cap">' + (f.loading ? '<span class="small">' + esc(slovo('foto.loading')) + '</span>' : '') +
         '<button type="button" class="btn quiet mini" data-action="foto-del:' + form + ':' + f.k + '">' + esc(slovo('foto.del')) + '</button>' +
-        (i ? '<button type="button" class="btn quiet mini" data-action="foto-first:' + form + ':' + f.k + '">' + esc(slovo('foto.first')) + '</button>' : '') +
+        (i && !noteWord ? '<button type="button" class="btn quiet mini" data-action="foto-first:' + form + ':' + f.k + '">' + esc(slovo('foto.first')) + '</button>' : '') +
       '</div>';
     }, true) +
     (squeezed ? '<span class="small">' + esc(slovo('foto.squeezed')) + '</span>' : '') +
