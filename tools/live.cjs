@@ -16151,7 +16151,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
              btn: (b => b ? { t: b.textContent, off: b.disabled } : null)(v.querySelector('[data-action="prb-send"]')) };
   });
   // problem-dver-art: у арт-директора строки R0 нет, пока экран вне WIRED (closed); с WIRED — есть и ведёт на problem
-  if (part(2)) {
+  if (part(2)) try {
     const n = 'problem-dver-art', o = {};
     const s = await prbOpen(prbMe(['art_director']), o, false);
     if (await prbDoor(s) !== null) bad.push(`${n}: дверь «Сообщить о проблеме» есть, пока problem вне WIRED — ведёт в «ещё не подключено»`);
@@ -16166,17 +16166,17 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     }
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
-  }
-  if (part(1)) {
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  if (part(1)) try {
     const n = 'problem-dver-ops', o = {};
     const s = await prbOpen(prbMe(['ops_director']), o);
     const d = await prbDoor(s);
     if (d === null || !d.includes('Сообщить о проблеме')) bad.push(`${n}: у ops_director на «Управлении» нет двери «Сообщить о проблеме» (${d})`);
     await s.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-dver-net: admin (владелец: head+admin) и мастер без ролей — двери нет, прямой вход — R10 без формы;
   // арт-директор чужими глазами (TEST.as) — двери нет (сервер: «замечание чужими глазами не отправляется»)
-  if (part(2)) {
+  if (part(2)) try {
     const n = 'problem-dver-net';
     for (const [who, me] of [['admin', prbMe(['admin'])], ['владелец', OWNER], ['мастер', prbMe([])]]) {
       const s = await prbOpen(me, {});
@@ -16191,9 +16191,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.p.evaluate(() => { TEST.on = true; TEST.as = { id: 2, name: '[член клуба]', what: 'член клуба' }; });
     if (await prbDoor(s) !== null) bad.push(`${n}: чужими глазами (TEST.as) дверь «Сообщить о проблеме» есть — сервер 403`);
     await s.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-pustoj: пробелы → R5, длиннее 4000 мимо maxlength → R6; запроса нет. Вне Telegram нажатие не отправляет
-  if (part(1)) {
+  if (part(1)) try {
     const n = 'problem-pustoj', o = { problems: () => json(201, { id: 1, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
     const s = await prbOpen(prbMe(['art_director']), o);
     await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
@@ -16216,10 +16216,10 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       if (d.calls.some(c => c.url.endsWith('/problems')) || (o.posts || []).length) bad.push(`${n}: вне Telegram нажатие отправило POST /problems`);
     }
     await d.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-otpravka: текст с краями и два снимка → тело ровно {text обрезанный, photo_ids [a,b]}; пока ждём — «Отправляем…»,
   // кнопка погашена, второе нажатие запроса не шлёт; 201 → «Управление» с вестью R9
-  if (part(2)) {
+  if (part(2)) try {
     const n = 'problem-otpravka';
     let let_go; const gate = new Promise(r => { let_go = r; });
     const o = { problems: () => gate.then(() => json(201, { id: 7, created_at: '2026-11-29T12:00:00+00:00', photos: 2 })) };
@@ -16243,9 +16243,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (left.t !== '' || left.f) bad.push(`${n}: после 201 форма не очищена (${JSON.stringify(left)})`);
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-otkaz: 403 — слово сервера .verbatim, экран и набранный текст целы
-  if (part(1)) {
+  if (part(1)) try {
     const n = 'problem-otkaz', said = 'сообщить о проблеме может тот, кто отвечает за мероприятия или за все направления';
     const o = { problems: () => json(403, { detail: said }) };
     const s = await prbOpen(prbMe(['art_director']), o);
@@ -16258,9 +16258,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (!(await s.p.$('#view .deny .verbatim'))) bad.push(`${n}: отказ не .verbatim`);
     if (v.field !== 'Не грузится афиша') bad.push(`${n}: набранный текст потерян: «${v.field}»`);
     await s.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-snimki: R3 вместо foto.note, у кадров нет «Сделать первым»
-  if (part(2)) {
+  if (part(2)) try {
     const n = 'problem-snimki', o = {};
     const s = await prbOpen(prbMe(['art_director']), o);
     await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
@@ -16271,9 +16271,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (!v.text.includes('До трёх снимков экрана.')) bad.push(`${n}: нет R3 «До трёх снимков экрана.»`);
     if (v.text.includes(note)) bad.push(`${n}: общая строка foto.note «${note}» на месте R3`);
     await s.ctx.close();
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-snimok-propal: 409 code photo_not_yours → кадров нет, текст цел (Д4); 409 с другим code — кадры целы (по code, не по коду ответа)
-  if (part(1)) {
+  if (part(1)) try {
     const n = 'problem-snimok-propal';
     for (const [code, gone] of [['photo_not_yours', true], ['photo_too_many', false]]) {
       const o = { problems: () => json(409, { detail: 'снимок ' + code, code }) };
@@ -16289,7 +16289,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       if (!v.deny || !v.deny.includes(code)) bad.push(`${n}: 409 ${code} — слова сервера нет (${v.deny})`);
       await s.ctx.close();
     }
-  }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // ── КОНЕЦ СЛУЧАЕВ: ниже сводка, она идёт в каждой части (граница сторожа частей) ──
   // Под частью реестр неполон по построению (блоки E44* и E45 в разных частях): счёт судит сводка по объединению.
   if (!MINE && Object.keys(LATE_STUBS).length !== LATE_WANT) bad.push(`shape: ПРОВЕРКА НЕ ВЫПОЛНЕНА — join-заглушек в реестре ${Object.keys(LATE_STUBS).length}, ждали ${LATE_WANT}`);
