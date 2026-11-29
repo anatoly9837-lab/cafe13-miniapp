@@ -55,7 +55,7 @@ if (ZHDUT.some(k => !named.includes(k))) fail('экрана из ZHDUT нет с
 const judgeTitles = () => named.map(k => {
   const t = R(`prbTitle(${JSON.stringify(k)})`);
   return typeof t !== 'string' || !t.trim() ? `R12 экрана «${k}»: пустое название — «Экран « »»`
-    : t.includes(DANN) ? `R12 экрана «${k}»: в форме данные шапки «${t}», а не название (Д6, имя человека в замечании)`
+    : t.includes(DANN) ? `R12 экрана «${k}»: в форме данные шапки «${t}», а не название (Д6, имя человека в надписи формы)`
     : t === k && ZHDUT.includes(k) ? null
     : t !== k && ZHDUT.includes(k) ? `R12 экрана «${k}»: слово «${t}» есть — убрать «${k}» из ZHDUT прибора`
     : t === k ? `R12 экрана «${k}»: в форме ключ «${k}», а не название (нет слова навигации и значения TITLES)`
