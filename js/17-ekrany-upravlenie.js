@@ -56,7 +56,11 @@ Object.assign(SCREENS, {
       // строка есть, счётчика нет (счётчик не выдумывается)
       '<button type="button" class="listitem" data-go="partnerReqs"><span class="grow"><b>Заявки в партнёры</b>' +
         '<span class="small">' + waitSub(PR.pending, 'Кто просит бизнес в клубе') + '</span></span>' +
-        waitMark(PR.pending) + svg(ICON.chev, 'chev') + '</button></div>' : '';
+        waitMark(PR.pending) + svg(ICON.chev, 'chev') + '</button>' +
+      // шаг 33 (рецепт 33/opsStats, O0): «Статистика бизнесов» — под бизнесами, у того же mayOps(); экран вне WIRED —
+      // дверь появляется, когда координатор впишет opsStats в WIRED (Cafe13KPG#1158)
+      (mayOpsStats() && WIRED.opsStats ? '<button type="button" class="listitem" data-go="opsStats"><span class="grow"><b>' + esc(slovo('opsStats.door')) + '</b></span>' +
+        svg(ICON.chev, 'chev') + '</button>' : '') + '</div>' : '';
     // №125 (cafe13-api#250): «Мастера» — очередь карточек чайных мастеров у ОД и главы (решает ОД); прежде строка S1
     // на «Слотах и мастерах» арт-директора. Группа над «Бизнесами»: ОД согласует людей, это его вторая работа
     var tea = mayTeaCards() || demoOps ? '<div class="group"><span class="label">' + esc(slovo('manage.masters.label')) + '</span>' +
