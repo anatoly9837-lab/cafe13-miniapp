@@ -1,14 +1,14 @@
 {
- "снято": "2026-11-29T14:30:22.205Z",
+ "снято": "2026-11-29T15:04:43.776Z",
  "слепки_страницы": {
-  "index.html": "8573f8e0f32cb74676ed5c57c1b2c280ddabd3ffb9c33ab7af1e2b3f41cba26d",
+  "index.html": "985487eb26ca1d950640fca0c54f8a25ebf8778a2211cb94451d2cd1447425bb",
   "https://telegram.org/js/telegram-web-app.js": "— вне дерева (сеть)",
   "https://fonts.googleapis.com/css2?family=Prata&family=Golos+Text:wght@400;500;600;700&display=swap": "— вне дерева (сеть)",
   "styles.css": "2ca2c5bc63a151ff14ab5fe436b086f8908348377367fde2ea94f747c4abf657",
   "img/watermark.png": "cc8106ff2e9909d6d8c29086468f6d7fbc5b8576efe8997914d6e0d4da65abea",
   "vendor/qrcode-1.4.4.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
-  "js/00-slova.js": "6dec1f007d3f522cb5ba2a729bba64527b10be199b265c047f383090ca4ab524",
-  "js/01-osnova.js": "bbbb5ec4f996f183f0570481276d9bd2bd06f2e7c77e1cb88fcf195deb02e061",
+  "js/00-slova.js": "71a624eaa8db6e2bcbfcd33380c8150b6ac230ec0435d61eb54d6699871f1c3c",
+  "js/01-osnova.js": "0f3bf6b5eaa97e9adbdc0a7a9b150dab9c83d06beb56bc854ff38e8adc57d677",
   "js/02-chlenstvo.js": "ca3e9e1731e274ff41ae7d498ecf6fecb49cf5039024bab397a0f1f905bd4919",
   "js/03-propusk.js": "c147f361289e6d68ed1cee7eff2d9d7c1ee4419f01a8fd7aef868f0527c35325",
   "js/04-bar.js": "ee374e4c2b0e75ad1a3844b31eb30cb85fe93d31c7f8c584fa9894bf294e23e3",
@@ -24,7 +24,7 @@
   "js/14-ekrany-meropriyatiya.js": "359919cb749f0d426a4409619b566ea427cc5127c1295f8e02928b281b4066a2",
   "js/15-ekrany-partner-soglasie.js": "0737612312e6cc7d89f1d0dd0418d6f2ce82b1a10eb2045c87b31c5fa05aeffd",
   "js/16-ekrany-bar.js": "d3369c83231941420f2833ace28bce7046be67b9694e0f9e875ca41c378c9c1f",
-  "js/17-ekrany-upravlenie.js": "2cc4405ace67d2bfed7d933fbbdfb60e12c361f7ed382135ba726fb279c03ddf",
+  "js/17-ekrany-upravlenie.js": "729a874dd9ea94be3912ec07279d174a4e2e7f891363094eda88f57369b0a0c6",
   "js/18-ekrany-mastera.js": "e0c467b2606492f16b13330775166f391971521d001a05af47585b0a24770e30",
   "js/19-ekrany-lyudi.js": "8b1561bd88cb3070f158bf41a495e7e66aebd589b5542dced0f3ae902684bb55",
   "js/20-ekrany-sluzhebnye.js": "521f81e039268a47c40df607862c5772b34e75f92fa39b1e98afdae4c58d8bb8",
@@ -42,20 +42,20 @@
    "байт": 19224,
    "слепок": "blifkimhjehajheh"
   },
-  "https://fonts.gstatic.com/s/golostext/v7/q5uCsoe9Lv5t7Meb31EcExd8hLxR.woff2": {
-   "байт": 22032,
-   "слепок": "bhnaeimkafmlbcbi"
-  },
   "https://fonts.gstatic.com/s/prata/v22/6xKhdSpbNNCT-sWLCm7JLQ.woff2": {
    "байт": 13132,
    "слепок": "ddjcnofkdidnokmg"
+  },
+  "https://fonts.gstatic.com/s/golostext/v7/q5uCsoe9Lv5t7Meb31EcExd8hLxR.woff2": {
+   "байт": 22032,
+   "слепок": "bhnaeimkafmlbcbi"
   },
   "https://fonts.gstatic.com/s/golostext/v7/q5uCsoe9Lv5t7Meb31EcExN8hA.woff2": {
    "байт": 37916,
    "слепок": "jkgjnakkehdemeac"
   }
  },
- "свод_слепков": "f0279994d4eb60499fada6faf6a78a48cf1e0ea58595353df26f19d89847eff0",
+ "свод_слепков": "b7f19b9526afa2dfa46a0da4eec0b6a21b9577cf613d1661f78dc9fb5959ef1f",
  "область": "вся отрисованная страница — шапка оболочки, #view и вкладки. Класс ОБОЛОЧКИ есть на каждом экране, и его присутствие об экране ничего не доказывает: сверка это печатает",
  "предел": "ОДИН снятый вид каждого экрана. Состояния рецепта (отказ, пусто, отправка, вспышка) опись не снимает, и класс, живущий только в них, сверке «не измерен», а не зелёный",
  "экраны": {
