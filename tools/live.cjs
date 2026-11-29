@@ -16391,12 +16391,17 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     const n = 'problem-vtoroe', o = { problems: () => json(201, { id: 9, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
     const s = await prbOpen(prbMe(['art_director']), o);
     await prbEnter(s, 'events');
+    // черновик первого входа: текст и кадр; кадр зовёт prbGrab — текст ложится в PRB, а не только в поле
+    await s.p.fill('#prb-text', 'Черновик первого входа');
+    if ((await prbShots(s, 1)).length !== 1) throw new Error('кадр первого входа не встал');
     await s.p.evaluate(() => goBack()); await s.p.waitForTimeout(150);
     const a = await prbView(s);
     if (a.cur !== 'events') bad.push(`${n}: «назад» с формы увёл на «${a.cur}», ждали «events» — экран нажатия`);
     await prbEnter(s, 'roleAccount', 'club');
     const v = await prbView(s);
     if (!v.text.includes('Экран «Счёт роли»')) bad.push(`${n}: после второго нажатия R12 не про «Счёт роли»`);
+    if (v.field !== '') bad.push(`${n}: второй вход — в поле «${v.field}», ждали пустое (форма с чистого листа)`);
+    if (v.frames !== 0) bad.push(`${n}: второй вход — кадров ${v.frames}, ждали 0 (снимки первого входа остались)`);
     await s.p.fill('#prb-text', 'Второй экран');
     await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
     const { b } = prbBody((o.posts || [])[0]);

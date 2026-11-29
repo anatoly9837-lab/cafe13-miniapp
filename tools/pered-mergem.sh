@@ -762,7 +762,9 @@ if [ ! -f "$T/tools/fix-ekrany.cjs" ]; then
 else
     fe_sha=$(curl -fsS --max-time 20 https://api.cafe13.club/health 2>/dev/null | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("build_sha") or "")' 2>/dev/null)
     case "$fe_sha" in
-      [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*)
+      # ровно 40 hex: короткий sha, хвост «-dirty», заглавные, пусто — «НЕ ВЫПОЛНЕНО», ствол не подставляется
+      *[!0-9a-f]*|'') verdict "sha боя api не получен или не 40 hex (/health → build_sha «${fe_sha:0:60}»)" 2;;
+      ????????????????????????????????????????)
         if gh api -H 'Accept: application/vnd.github.raw' "repos/anatoly9837-lab/cafe13-api/contents/app/routers/problems.py?ref=$fe_sha" >"$W/problems-boj.py" 2>"$W/problems-boj.err" && [ -s "$W/problems-boj.py" ]; then
             echo "бой api: ${fe_sha:0:7} (/health), список экранов — app/routers/problems.py на нём"
             timeout 60 node "$T/tools/fix-ekrany.cjs" "$T" "$W/problems-boj.py" --самопроверка >"$W/fix-ekrany-self.log" 2>&1 </dev/null; rc=$?
@@ -774,7 +776,7 @@ else
         else
             head -2 "$W/problems-boj.err"; verdict "app/routers/problems.py на боевом ${fe_sha:0:7} не скачан" 2
         fi;;
-      *) verdict 'sha боя api не получен (/health → build_sha)' 2;;
+      *) verdict "sha боя api не 40 hex (/health → build_sha «${fe_sha:0:60}»)" 2;;
     esac
 fi
 
