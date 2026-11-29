@@ -133,6 +133,37 @@ var SLOVA = {
     'masterStats.loading': 'Загружаем статистику…',          // клиент
     'masterStats.denyTitle': 'Сюда нельзя',                   // клиент
     'masterStats.denyNote': 'Статистику мастера видит тот, кто ведёт свои ивенты.',   // клиент
+    // шаг 36, myStats — рецепт `_docs/recept/ekran/36/myStats.md` (#403); форма — api#195 (`/stats/me`, бой 38c5c28 stats.py:195)
+    'myStats.door': 'Моя статистика',
+    'myStats.title': 'Моя статистика',
+    'myStats.period.day': 'День',
+    'myStats.period.week': 'Неделя',
+    'myStats.period.month': 'Месяц',
+    'myStats.period.dayLabel': '{date}',
+    'myStats.period.weekLabel': 'Неделя {from}–{to}',
+    'myStats.period.monthLabel': '{month} {year}',
+    'myStats.period.prev': 'Предыдущий период',               // клиент
+    'myStats.period.next': 'Следующий период',                // клиент
+    'myStats.period.clockNote': 'Записи считаются по дню ивента, пополнения — по дню зачисления.',
+    'myStats.events.title': 'Мои записи',
+    'myStats.events.count': 'Записей',
+    'myStats.events.spent': 'Оплачено',
+    'myStats.events.none': 'Записей в этом периоде не было.',
+    'myStats.topups.title': 'Пополнения',
+    'myStats.topups.amount': 'Пополнено',
+    'myStats.topups.count': 'Пополнений',
+    'myStats.topups.none': 'Пополнений в этом периоде не было.',
+    'myStats.money.title': 'Мой счёт',                        // клиент: у карточки D заголовка в рецепте нет
+    'myStats.money.balance': 'На счёте',
+    'myStats.money.nowNote': 'На счёте — на сегодня, а не за период.',
+    'myStats.list.title': 'Ивенты периода',
+    'myStats.list.row': '{date}',
+    'myStats.noData': 'нет данных',
+    'myStats.error': 'Статистика не загрузилась.',
+    'myStats.retry': 'Повторить',
+    'myStats.loading': 'Загружаем статистику…',               // клиент
+    'myStats.denyTitle': 'Сюда нельзя',                       // клиент
+    'myStats.denyNote': 'Свою статистику видит тот, кто вошёл в приложение.', // клиент: вне Telegram
     // шаг 34, eventReport — рецепт `_docs/recept/ekran/34/eventReport.md` (#400): ОДИН отчёт на все страницы статистики
     'eventReport.title': 'Отчёт по ивенту',                   // клиент: заголовок до ответа сервера
     'eventReport.when': '{date}, {time} · {place}',
@@ -189,6 +220,41 @@ var SLOVA = {
     'partnerStats.loading': 'Загружаем статистику…',           // клиент
     'partnerStats.denyTitle': 'Сюда нельзя',                   // клиент
     'partnerStats.denyNote': 'Статистику бизнеса видит его партнёр.', // клиент
+    // шаг 33, opsStats — рецепт `_docs/recept/ekran/33/opsStats.md` (#405); форма — api#197 (`/stats/ops`, бой 38c5c28)
+    'opsStats.door': 'Статистика бизнесов',
+    'opsStats.title': 'Статистика бизнесов',
+    'opsStats.period.day': 'День',
+    'opsStats.period.week': 'Неделя',
+    'opsStats.period.month': 'Месяц',
+    'opsStats.period.dayLabel': '{date}',
+    'opsStats.period.weekLabel': 'Неделя {from}–{to}',
+    'opsStats.period.monthLabel': '{month} {year}',
+    'opsStats.period.prev': 'Предыдущий период',             // клиент
+    'opsStats.period.next': 'Следующий период',              // клиент
+    'opsStats.period.clockNote': 'Продажи считаются по дню продажи, доли — по закрытию месяца.',
+    'opsStats.biz.title': 'Бизнесы',
+    'opsStats.biz.row': 'Партнёр: {partner}',
+    'opsStats.biz.noPartner': 'Партнёра нет',
+    'opsStats.biz.none': 'Бизнесов в клубе пока нет.',
+    'opsStats.shares.title': 'Доли',
+    'opsStats.shares.row': 'Клубу · {club} % · Партнёру · {partner} %',
+    'opsStats.shares.unset': 'Доли не назначены.',
+    'opsStats.months.title': 'Закрытые месяцы',
+    'opsStats.months.row': '{month} · {title}',
+    'opsStats.months.detail': 'Чистая {net} · Партнёру {partner} ({pct} %) · Мне {ops}',
+    'opsStats.months.opsNone': 'Чистая {net} · Партнёру {partner} ({pct} %) · Мне — нет данных',
+    'opsStats.months.none': 'Закрытых месяцев в этом периоде нет.',
+    'opsStats.money.title': 'Мои {pct} %',
+    'opsStats.money.titleNoPct': 'Моя доля',
+    'opsStats.money.pctNone': 'Доля сейчас не действует.',
+    'opsStats.money.accrued': 'Начислено за период',
+    'opsStats.money.balance': 'На счёте роли',
+    'opsStats.noData': 'нет данных',
+    'opsStats.error': 'Статистика не загрузилась.',
+    'opsStats.retry': 'Повторить',
+    'opsStats.loading': 'Загружаем статистику…',             // клиент
+    'opsStats.denyTitle': 'Сюда нельзя',                     // клиент
+    'opsStats.denyNote': 'Статистику бизнесов видит операционный директор.',   // клиент
     // шаг 42, рука ЧАЙ-A — рецепты `_docs/recept/ekran/42/` (teaMasters, teaMaster, teaBook, teaApply, teaHold, teaJoin);
     // «клиент» — вне таблиц рецепта: «загружаем», «отправляем», подписи полей часов/минут, отказ без ручки сервера
     'tea.retry': 'Повторить',

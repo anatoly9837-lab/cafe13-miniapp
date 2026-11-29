@@ -5251,6 +5251,16 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       list: x.list || [{ id: 52, title: 'Чайная церемония', starts_at: '2026-11-20T12:00:00+00:00', bookings: 4, collected: '1200.00' },
                        { id: 51, title: 'Утро с гонгом', starts_at: '2026-11-05T03:00:00+00:00', bookings: 3, collected: '900.00' }] };
   };
+  // шаг 36 (Cafe13KPG#1160): форма — снимок stats-me (913eeef), тело ручки в бою 38c5c28 то же; книга — ledger
+  const MY_RESP = x => {
+    x = x || {};
+    return { period: { kind: x.kind || 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+      events: x.events || { count: 2, spent: '1150.00' },
+      topups: x.topups || { count: 2, amount: '2800.00' },
+      money: Object.assign({ book: 'ledger', balance: '3000.00' }, x.money || {}),
+      list: x.list || [{ id: 62, title: 'Чайная церемония', starts_at: '2026-11-29T12:00:00+00:00', paid: '700.00' },
+                       { id: 61, title: 'Утро с гонгом', starts_at: '2026-11-24T03:00:00+00:00', paid: '450.00' }] };
+  };
   const ER_RESP = x => {
     x = x || {};
     const r = { id: x.id || 52, title: 'Чайная церемония', starts_at: '2026-11-20T12:00:00+00:00', duration_min: 90, place: 'place' in x ? x.place : 'Зал',
@@ -5578,6 +5588,413 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
       if (!(await s.p.evaluate(() => mayOwnEvents()))) bad.push(`${n}: арт-директор не ведёт своих ивентов, хотя заводит`);
       if (!(await s.p.$('#view [data-go="masterStats"]'))) bad.push(`${n}: у арт-директора нет двери «Статистика мастера»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    // ── шаг 36 (Cafe13KPG#1160, рецепт 36/myStats, #403; снимок stats-me* на 913eeef, тело ручки в бою 38c5c28 то же):
+    // «моя» статистика — у любого вошедшего. Экран вне WIRED (дверь открывает координатор): случаи открывают её в
+    // странице сами (wire36); закрытую судит my-zakryto. На КАЖДОЕ число — случай с ненулём, с нулём и с null
+    const ME36 = clone(OWNER); ME36.roles = []; ME36.membership_active = false; ME36.membership = null; ME36.memberships = [];
+    const myopen = (stats, ev, inside) => open(inside === undefined ? true : inside, true, json(200, ME36), null, null, null, q => {
+      const u = q.url().replace(/^https:\/\/api\.cafe13\.club/, '');
+      if (q.method() === 'GET' && u.startsWith('/stats/me?')) return stats(new URL('https://x' + u).searchParams);
+      const m = u.match(/^\/stats\/event\/(\d+)$/);
+      if (q.method() === 'GET' && m && ev) return ev(Number(m[1]));
+      return undefined;
+    });
+    const wire36 = s => s.p.evaluate(() => { WIRED.myStats = 1; render(); });
+    const go36 = async (s, n) => {
+      await s.p.waitForTimeout(300); await wire36(s);
+      await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(200);
+      await s.p.click('#view [data-go="myStats"]', { timeout: 3000 }).catch(() => bad.push(`${n}: на «Клубе» нет двери «Моя статистика»`));
+      await s.p.waitForTimeout(400);
+    };
+    const myq = s => s.calls.filter(c => /\/stats\/me\?/.test(c.url)).map(c => new URL(c.url).searchParams);
+    {
+      // my-razrez + my-tolko-svoe + my-klyuchi: разрезы дают свои «Записей», «Оплачено», «Пополнено», а «На счёте» —
+      // одно; в запросе нет чужого id; выплат мастера, кассы, бизнесов на странице нет; ключа на экране нет
+      const n = 'my-razrez';
+      const CNT = { day: 1, week: 2, month: 3 }, SP = { day: '700.00', week: '1150.00', month: '1990.00' };
+      const TC = { day: 1, week: 2, month: 4 }, TA = { day: '2500.00', week: '2800.00', month: '6300.00' };
+      const s = await myopen(p => json(200, MY_RESP({ kind: p.get('period'), events: { count: CNT[p.get('period')], spent: SP[p.get('period')] },
+        topups: { count: TC[p.get('period')], amount: TA[p.get('period')] } })));
+      await go36(s, n);
+      const et = await W(s, 'myStats.events.title'), tt = await W(s, 'myStats.topups.title'), mt = await W(s, 'myStats.money.title');
+      if (!et || !tt || !mt) bad.push(`${n}: на странице нет слов myStats в SLOVA.ru — судить не по чему`);
+      const money = {};
+      for (const p of ['month', 'week', 'day']) {
+        if (p !== 'month') { await s.p.click(`[data-action="mys-period:${p}"]`, { timeout: 3000 }).catch(() => bad.push(`${n}: нет разреза ${p}`)); await s.p.waitForTimeout(400); }
+        const e = await card(s, et), t = await card(s, tt), m = await card(s, mt), v = await s.view();
+        if (!e || !e.includes((await W(s, 'myStats.events.count')) + CNT[p])) bad.push(`${n}: ${p} — «Записей» не число сервера своего окна: «${e}»`);
+        if (!e || !e.includes((await W(s, 'myStats.events.spent')) + (await sum(s, SP[p])))) bad.push(`${n}: ${p} — «Оплачено» не число сервера своего окна: «${e}»`);
+        if (!t || !t.includes((await W(s, 'myStats.topups.amount')) + (await sum(s, TA[p])))) bad.push(`${n}: ${p} — «Пополнено» не число сервера своего окна: «${t}»`);
+        if (!t || !t.includes((await W(s, 'myStats.topups.count')) + TC[p])) bad.push(`${n}: ${p} — «Пополнений» не число сервера своего окна: «${t}»`);
+        if (!m || !m.includes((await W(s, 'myStats.money.balance')) + (await sum(s, '3000.00')))) bad.push(`${n}: ${p} — «На счёте» не число сервера: «${m}»`);
+        money[p] = m;
+        for (const k of ['myStats.period.clockNote', 'myStats.money.nowNote']) if (!v.includes(await W(s, k))) bad.push(`${n}: ${p} — нет надписи ${k}`);
+        if (/myStats\.\w/.test(v)) bad.push(`${n}: ${p} — на экране ключ вместо слова (my-klyuchi)`);
+        if (/Касс|Бизнес|Выплач|Счёт роли|Счёт клуба|Распредел/.test(v)) bad.push(`${n}: ${p} — на странице чужое: касса, бизнесы, выплаты (my-tolko-svoe)`);
+      }
+      if (money.month !== money.week || money.week !== money.day) bad.push(`${n}: «На счёте» зависит от разреза`);
+      const qs = myq(s);
+      if (!qs.length || qs.some(x => [...x.keys()].some(k => k !== 'period' && k !== 'at'))) bad.push(`${n}: в запросе /stats/me лишний параметр (чужой id?): ${qs.map(String).join(' ')}`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+      // my-klyuchi: каждый ключ myStats.* из кода есть в словаре
+      const src = KL.files.map(f => f.text).join('\n');
+      const keys = [...new Set((src.match(/slovo\('myStats\.[\w.]+'/g) || []).map(x => x.slice(7, -1)))];
+      const ru = Object.keys((await (async () => { const z = await open(false, true, json(200, OWNER)); const r = await z.p.evaluate(() => SLOVA.ru); await z.ctx.close(); return r; })()));
+      if (keys.length < 20) bad.push(`my-klyuchi: в коде ключей myStats ${keys.length} — признак не нашёл экран`);
+      for (const k of keys) if (!ru.includes(k)) bad.push(`my-klyuchi: ключа ${k} нет в словаре`);
+    }
+    {
+      // my-nol-ne-pusto: 0 — нулём; null — «нет данных», не нулём; при count 0 — E1/T1 вместо сумм, списка нет
+      const n = 'my-nol-ne-pusto';
+      const z = await myopen(() => json(200, MY_RESP({ events: { count: 0, spent: null }, topups: { count: 0, amount: '0.00' }, money: { balance: '0.00' }, list: [] })));
+      await go36(z, n);
+      const ze = await card(z, await W(z, 'myStats.events.title')), zt = await card(z, await W(z, 'myStats.topups.title')), zv = await z.view(), z0 = await sum(z, '0');
+      if (!ze || !ze.includes((await W(z, 'myStats.events.count')) + '0') || !ze.includes(await W(z, 'myStats.events.none')) || ze.includes(await W(z, 'myStats.events.spent')))
+        bad.push(`${n}: записей 0 — не «Записей 0» с E1 вместо «Оплачено»: «${ze}»`);
+      if (ze && ze.includes(await W(z, 'myStats.noData'))) bad.push(`${n}: записей 0 — «нет данных» под нулём: «${ze}»`);
+      if (!zt || !zt.includes((await W(z, 'myStats.topups.count')) + '0') || !zt.includes(await W(z, 'myStats.topups.none')) || zt.includes(await W(z, 'myStats.topups.amount')))
+        bad.push(`${n}: пополнений 0 — не «Пополнений 0» с T1 вместо «Пополнено»: «${zt}»`);
+      if (!zv.includes((await W(z, 'myStats.money.balance')) + z0)) bad.push(`${n}: остаток 0 — не нулём`);
+      if (await z.p.$('#view [data-action^="mys-event:"]')) bad.push(`${n}: записей 0 — список L стоит`);
+      if (z.errs.length) bad.push(`${n}: ошибки страницы ${z.errs.join('; ')}`);
+      await z.ctx.close();
+      const s = await myopen(() => json(200, MY_RESP({ events: { count: 2, spent: null }, topups: { count: 1, amount: null }, money: { balance: null },
+        list: [{ id: 61, title: 'Вечер', starts_at: '2026-11-20T12:00:00+00:00', paid: null }] })));
+      await go36(s, n);
+      const nd = await W(s, 'myStats.noData'), e = await card(s, await W(s, 'myStats.events.title')), t = await card(s, await W(s, 'myStats.topups.title')),
+        m = await card(s, await W(s, 'myStats.money.title')), v = await s.view();
+      if (!e || !e.includes((await W(s, 'myStats.events.spent')) + nd)) bad.push(`${n}: spent null — не «нет данных»: «${e}»`);
+      if (!t || !t.includes((await W(s, 'myStats.topups.amount')) + nd)) bad.push(`${n}: topups.amount null — не «нет данных»: «${t}»`);
+      if (!m || !m.includes((await W(s, 'myStats.money.balance')) + nd)) bad.push(`${n}: balance null — не «нет данных»: «${m}»`);
+      const r = await s.p.$eval('#view [data-action="mys-event:61"]', x => x.textContent).catch(() => null);
+      if (!r || !r.includes(nd)) bad.push(`${n}: paid null в строке L — не «нет данных»: «${r}»`);
+      if (/\d\s?฿/.test(v)) bad.push(`${n}: при null на странице сумма: «${v}»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+      const code = fs.readFileSync(ROOT + '/js/18-ekrany-mastera.js', 'utf8');
+      const body = code.slice(code.indexOf('var MYS = '));
+      if (/\b(700|2500|3000|2800)\b/.test(body)) bad.push(`${n}: литерал числа эталона в коде экрана`);
+    }
+    {
+      // my-spisok: строк L столько, сколько ивентов в list, от ранних; строка — в отчёт СВОЕГО ивента; paid — число
+      // сервера; назад — тот же период (неделя)
+      const n = 'my-spisok';
+      const s = await myopen(p => json(200, MY_RESP({ kind: p.get('period') })), id => json(200, ER_RESP({ id, guest: true })));
+      await go36(s, n);
+      await s.p.click('[data-action="mys-period:week"]', { timeout: 3000 }).catch(() => bad.push(`${n}: нет разреза week`));
+      await s.p.waitForTimeout(400);
+      const rows = await s.p.$$eval('#view [data-action^="mys-event:"]', b => b.map(x => x.getAttribute('data-action')));
+      if (JSON.stringify(rows) !== JSON.stringify(['mys-event:61', 'mys-event:62'])) bad.push(`${n}: строки L ${JSON.stringify(rows)} — ждали 61, 62 от ранних`);
+      const rt = await s.p.$$eval('#view [data-action^="mys-event:"]', b => b.map(x => x.textContent));
+      for (const [i, c] of [[0, '450.00'], [1, '700.00']]) if (!rt[i] || !rt[i].includes(await sum(s, c))) bad.push(`${n}: строка L ${i} — не paid сервера ${c}: «${rt[i]}»`);
+      await s.p.click('#view [data-action="mys-event:62"]', { timeout: 3000 }).catch(() => bad.push(`${n}: строку L не нажать`));
+      await s.p.waitForTimeout(400);
+      const evc = s.calls.filter(c => /\/stats\/event\//.test(c.url)).map(c => c.url.replace(/^https:\/\/api\.cafe13\.club/, ''));
+      if (JSON.stringify(evc) !== '["/stats/event/62"]') bad.push(`${n}: отчёт спросил не свой ивент: ${JSON.stringify(evc)}`);
+      await s.p.evaluate(() => goBack()); await s.p.waitForTimeout(400);
+      if ((await s.p.evaluate(() => current)) !== 'myStats') bad.push(`${n}: назад из отчёта — не на «Мою статистику»`);
+      const pr = await s.p.$eval('[data-action="mys-period:week"]', e => e.getAttribute('aria-pressed')).catch(() => null);
+      if (pr !== 'true') bad.push(`${n}: назад из отчёта — не тот же период (неделя): aria-pressed=${pr}`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // my-period: ‹ — запрос с `at` прошлого месяца при том же period, на экране числа прошлого окна; › погашена на
+      // текущем, после ‹ — нет, и возвращает в текущий месяц
+      const n = 'my-period';
+      let first = null;
+      const s = await myopen(p => { first = first || p.get('at');
+        return json(200, MY_RESP({ topups: String(p.get('at')).slice(0, 7) === String(first).slice(0, 7) ? undefined : { count: 1, amount: '1000.00' } })); });
+      await go36(s, n);
+      const tt = await W(s, 'myStats.topups.title');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(first || '')) bad.push(`${n}: первый запрос без дня at: «${first}»`);
+      if (!(await s.p.$('[data-action="mys-next"][disabled]'))) bad.push(`${n}: › не погашена на текущем периоде`);
+      await s.p.click('[data-action="mys-prev"]', { timeout: 3000 }).catch(() => bad.push(`${n}: ‹ не нажать`)); await s.p.waitForTimeout(400);
+      const prev = myq(s).slice(-1)[0];
+      if (!prev || prev.get('period') !== 'month' || !(String(prev.get('at')).slice(0, 7) < String(first).slice(0, 7))) bad.push(`${n}: ‹ не спросила прошлый месяц: ${prev && prev.toString()}`);
+      const t1 = await card(s, tt);
+      if (!t1 || !t1.includes(await sum(s, '1000.00')) || t1.includes(await sum(s, '2800.00'))) bad.push(`${n}: после ‹ — не пополнения прошлого окна: «${t1}»`);
+      if (await s.p.$('[data-action="mys-next"][disabled]')) bad.push(`${n}: › погашена на прошлом периоде`);
+      await s.p.click('[data-action="mys-next"]', { timeout: 3000 }).catch(() => bad.push(`${n}: › не нажать`)); await s.p.waitForTimeout(400);
+      const nx = myq(s).slice(-1)[0], t2 = await card(s, tt);
+      if (!nx || String(nx.get('at')).slice(0, 7) !== String(first).slice(0, 7) || nx.get('period') !== 'month') bad.push(`${n}: › не вернула к текущему месяцу: ${nx && nx.toString()}`);
+      if (!t2 || !t2.includes(await sum(s, '2800.00'))) bad.push(`${n}: после › — не пополнения текущего окна: «${t2}»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // my-pozdniy: ответ месяца задержан, неделя пришла раньше — на экране неделя (держит `gen !== MYS.gen`)
+      const n = 'my-pozdniy';
+      let landed = false;
+      const s = await myopen(p => p.get('period') === 'month'
+        ? new Promise(r => setTimeout(() => { landed = true; r(json(200, MY_RESP({ topups: { count: 9, amount: '77777.00' } }))); }, 1500))
+        : json(200, MY_RESP({ kind: p.get('period'), topups: { count: 2, amount: '4300.00' } })));
+      await s.p.waitForTimeout(300); await wire36(s);
+      await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(200);
+      await s.p.click('#view [data-go="myStats"]', { timeout: 3000 }).catch(() => bad.push(`${n}: на «Клубе» нет двери «Моя статистика»`));
+      await s.p.waitForTimeout(100);
+      await s.p.click('[data-action="mys-period:week"]', { timeout: 3000 }).catch(() => bad.push(`${n}: нет разреза week`)); await s.p.waitForTimeout(300);
+      if (landed) bad.push(`${n}: ответ месяца пришёл раньше запроса недели — гонки не было, случай гарда не проверяет`);
+      await s.p.waitForTimeout(1600);
+      if (!landed) bad.push(`${n}: задержанный ответ месяца так и не пришёл — гонки не было`);
+      const t = await card(s, await W(s, 'myStats.topups.title'));
+      if (!t || t.includes(await sum(s, '77777.00')) || !t.includes(await sum(s, '4300.00'))) bad.push(`${n}: поздний ответ месяца лёг на неделю: «${t}»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // my-dver: дверь Y0 у вошедшего БЕЗ ролей и членства есть; вне Telegram — нет; 403 — словами сервера; сбой — «Повторить»
+      const n = 'my-dver';
+      const s = await myopen(() => json(200, MY_RESP()));
+      await s.p.waitForTimeout(300); await wire36(s); await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(200);
+      if (ME36.roles.length || ME36.membership_active) bad.push(`${n}: у фикстуры есть роли или членство — контроль «без ролей» не различает`);
+      if (!(await s.p.$('#view [data-go="myStats"]'))) bad.push(`${n}: у вошедшего без ролей нет двери «Моя статистика»`);
+      await s.ctx.close();
+      const d = await open(false, true, json(200, OWNER));
+      await d.p.waitForTimeout(300); await wire36(d); await d.p.evaluate(() => go('home')); await d.p.waitForTimeout(200);
+      if (await d.p.$('#view [data-go="myStats"]')) bad.push(`${n}: вне Telegram дверь стоит`);
+      await d.ctx.close();
+      const D = 'статистика только своя';
+      const s3 = await myopen(() => json(403, { detail: D }));
+      await go36(s3, n);
+      const t = await s3.p.$eval('#view .deny .verbatim', e => e.textContent).catch(() => null);
+      if (t !== D) bad.push(`${n}: отказ «${t}», ждали словами сервера`);
+      await s3.ctx.close();
+      let k = 0;
+      const s4 = await myopen(() => ++k === 1 ? json(500, {}) : json(200, MY_RESP()));
+      await go36(s4, n);
+      if (!(await s4.view()).includes(await W(s4, 'myStats.error'))) bad.push(`${n}: сбой ручки — нет «Статистика не загрузилась.»`);
+      await s4.p.click('[data-action="mys-retry"]', { timeout: 3000 }).catch(() => bad.push(`${n}: нет «Повторить»`)); await s4.p.waitForTimeout(400);
+      if (!(await card(s4, await W(s4, 'myStats.events.title')))) bad.push(`${n}: «Повторить» не перечитал`);
+      await s4.ctx.close();
+    }
+    {
+      // my-zakryto: экран вне WIRED — двери Y0 нет, прямой вход — заглушка soon без запроса /stats/me.
+      // Положительный контроль — тот же вошедший с WIRED.myStats (go36 выше)
+      const n = 'my-zakryto';
+      const s = await myopen(() => json(200, MY_RESP()));
+      await s.p.waitForTimeout(400);
+      if (await s.p.evaluate(() => !!WIRED.myStats)) bad.push(`${n}: myStats уже в WIRED — дверь открыта, случай закрытой двери устарел (снять его вместе с открытием)`);
+      if (!(await s.p.$('#view [data-go="bookings"]'))) bad.push(`${n}: на «Клубе» нет «Мои записи» — фикстура не вошедший, контроль не различает`);
+      if (await s.p.$('#view [data-go="myStats"]')) bad.push(`${n}: дверь «Моя статистика» нарисована вне WIRED`);
+      await s.p.evaluate(() => go('myStats')); await s.p.waitForTimeout(300);
+      if (s.calls.some(c => /\/stats\/me\?/.test(c.url))) bad.push(`${n}: вне WIRED ручку /stats/me спросили`);
+      if (await s.p.evaluate(() => !closed('myStats'))) bad.push(`${n}: экран вне WIRED не закрыт`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+  }
+  // шаг 33 (Cafe13KPG#1158, рецепт 33/opsStats, #405; снимок stats-ops* api#197, тело ручки то же в бою 38c5c28): статистика бизнесов опер-директора
+  const OS_BIZ = (id, title, o) => Object.assign({ id, title, partner_id: 9000 + id, partner: 'Анна Ли', share_club: '70.00', share_partner: '30.00', revenue: '4200.00' }, o || {});
+  const OS_MON = o => Object.assign({ direction_id: 3, title: 'Чайная', period_start: '2026-10-31T17:00:00+00:00', net_base: '3000.00', partner_pct: '30.00',
+    partner: '900.00', ops: '90.00', club: '2010.00' }, o || {});
+  const OS_RESP = x => {
+    x = x || {};
+    const r = { period: { kind: x.kind || 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+      businesses: x.businesses || [OS_BIZ(3, 'Чайная'), OS_BIZ(4, 'Керамика', { partner: 'Иван Пак', share_club: '60.00', share_partner: '40.00', revenue: '1500.00' })],
+      months: x.months || [OS_MON()] };
+    if (x.money !== false) r.money = Object.assign({ book: 'club_ledger', pct: '3.00', accrued: '90.00', accrued_count: 1, balance: '270.00' }, x.money || {});
+    return r;
+  };
+  if (part(2)) {
+    // ── шаг 33: opsStats. Слово владельца: «Числа нужны. Реальные. Если нули - значит нули.» — на КАЖДОЕ число случай с ненулём
+    // и случай с null (урок мутантов тестирования 1 в #406/#411)
+    const OPS = clone(OWNER); OPS.roles = [{ role: 'ops_director', direction_id: null }];
+    const osopen = (me, stats) => open(true, true, json(200, me), null, null, null, q => {
+      const u = q.url().replace(/^https:\/\/api\.cafe13\.club/, '');
+      if (q.method() === 'GET' && u.startsWith('/stats/ops')) return stats(new URL('https://x' + u).searchParams);
+      return undefined;
+    });
+    // экран вне WIRED (дверь открывает координатор, Cafe13KPG#1158): случаи открывают её в странице сами; закрытую судит os-zakryto
+    const wire33 = s => s.p.evaluate(() => { WIRED.opsStats = 1; });
+    const go33 = async (s, n) => {
+      await wire33(s);
+      await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
+      await s.p.click('#view [data-go="opsStats"]', { timeout: 3000 }).catch(() => bad.push(`${n}: на «Управлении» нет двери opsStats`));
+      await s.p.waitForTimeout(400);
+    };
+    const W3 = async (s, k, v) => s.p.evaluate(([k, v]) => v ? slovo(k, v) : SLOVA.ru[k], [k, v]);
+    const card3 = async (s, title) => (await s.p.$$eval('#view .card', es => es.map(e => e.textContent))).filter(t => t.startsWith(title))[0] || null;
+    const sum3 = async (s, v) => s.p.evaluate(v => bmSum(Number(v)), v);
+    {
+      // os-razrez + os-klyuchi + os-mesyac-poyas: разрезы дают свои продажи, доли одни; числа строк — сервера; месяц из period_start
+      // в поясе клуба (граница 2026-10-31T17:00Z — «Ноябрь»); ключа на экране нет; partner_id в разметке нет
+      const n = 'os-razrez';
+      const REV = { day: ['110.00', '20.00'], week: ['760.00', '340.00'], month: ['4200.00', '1500.00'] };
+      const s = await osopen(OPS, p => json(200, OS_RESP({ kind: p.get('period'), businesses: [OS_BIZ(3, 'Чайная', { revenue: REV[p.get('period')][0] }),
+        OS_BIZ(4, 'Керамика', { partner: 'Иван Пак', share_club: '60.00', share_partner: '40.00', revenue: REV[p.get('period')][1] })] })));
+      await go33(s, n);
+      const bt = await W3(s, 'opsStats.biz.title'), ht = await W3(s, 'opsStats.shares.title'), mt = await W3(s, 'opsStats.months.title'), dt = await W3(s, 'opsStats.money.title', { pct: '3' });
+      if (!bt || !ht || !mt) bad.push(`${n}: на странице нет слов opsStats в SLOVA.ru — судить не по чему`);
+      const shares = {};
+      for (const p of ['month', 'week', 'day']) {
+        if (p !== 'month') { await s.p.click(`[data-action="os-period:${p}"]`, { timeout: 3000 }).catch(() => bad.push(`${n}: нет разреза ${p}`)); await s.p.waitForTimeout(400); }
+        const k = await card3(s, bt), h = await card3(s, ht), v = await s.view();
+        for (const [i, who] of [[0, 'Анна Ли'], [1, 'Иван Пак']]) {
+          const r = await s.p.$eval(`#view [data-biz="${i + 3}"]`, e => e.textContent).catch(() => '');
+          if (!r.includes(await sum3(s, REV[p][i])) || !r.includes(await W3(s, 'opsStats.biz.row', { partner: who }))) bad.push(`${n}: ${p} — строка бизнеса ${i + 3} не числа сервера: «${r}»`);
+        }
+        shares[p] = h;
+        if (!h || !h.includes(await W3(s, 'opsStats.shares.row', { club: '70', partner: '30' })) || !h.includes(await W3(s, 'opsStats.shares.row', { club: '60', partner: '40' })))
+          bad.push(`${n}: ${p} — доли не числа сервера: «${h}»`);
+        if (!v.includes(await W3(s, 'opsStats.period.clockNote'))) bad.push(`${n}: ${p} — нет N3`);
+        if (/opsStats\.\w/.test(v)) bad.push(`${n}: ${p} — на экране ключ вместо слова (os-klyuchi)`);
+        if ((await s.p.$eval('#view', e => e.innerHTML)).includes('9003')) bad.push(`${n}: ${p} — partner_id в разметке`);
+      }
+      if (shares.month !== shares.week || shares.week !== shares.day) bad.push(`${n}: доли зависят от разреза`);
+      await s.p.click('[data-action="os-period:month"]').catch(() => {}); await s.p.waitForTimeout(400);
+      const m = await card3(s, mt), d = await card3(s, dt);
+      const det = await W3(s, 'opsStats.months.detail', { net: await sum3(s, '3000.00'), partner: await sum3(s, '900.00'), pct: '30', ops: await sum3(s, '90.00') });
+      if (!m || !m.includes(await W3(s, 'opsStats.months.row', { month: 'Ноябрь 2026', title: 'Чайная' })) || /Октябрь/.test(m)) bad.push(`${n}: месяц не из period_start в поясе клуба (os-mesyac-poyas): «${m}»`);
+      if (!m || !m.includes(det) || !m.includes(await sum3(s, '2010.00'))) bad.push(`${n}: строка месяца не числа сервера: «${m}»`);
+      if (!d || !d.includes((await W3(s, 'opsStats.money.accrued')) + (await sum3(s, '90.00'))) || !d.includes((await W3(s, 'opsStats.money.balance')) + (await sum3(s, '270.00'))))
+        bad.push(`${n}: «Мои 3 %» не числа сервера: «${d}»`);
+      const calls = s.calls.filter(c => c.method === 'GET' && /\/stats\/ops/.test(c.url));
+      if (calls.length !== 4) bad.push(`${n}: запросов /stats/ops ${calls.length}, ждали 4 (месяц, неделя, день, месяц)`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // os-bez-scheta + os-nol-ne-pusto: ключа money нет — карточки D нет; 0 — нулём; null — «нет данных», H1, M2, D3, K2;
+      // null в net_base/partner/partner_pct/club строки M — M3, отказ целиком (рецепт #405 646c090)
+      const n = 'os-nol-ne-pusto';
+      const s = await osopen(OPS, () => json(200, OS_RESP({ money: false, months: [] })));
+      await go33(s, n);
+      const v = await s.view();
+      if (v.includes(await W3(s, 'opsStats.money.titleNoPct')) || /Мои\s/.test(v) || v.includes(await W3(s, 'opsStats.money.accrued'))) bad.push(`${n}: без ключа money стоит карточка D (os-bez-scheta)`);
+      if (!v.includes(await W3(s, 'opsStats.months.none'))) bad.push(`${n}: закрытых месяцев нет — не M1`);
+      await s.ctx.close();
+      const nul = await osopen(OPS, () => json(200, OS_RESP({
+        businesses: [OS_BIZ(3, 'Чайная', { partner: null, partner_id: null, share_club: null, share_partner: null, revenue: null }), OS_BIZ(4, 'Керамика', { revenue: '0.00', share_partner: null })],
+        months: [OS_MON({ ops: null }), OS_MON({ title: 'Керамика', net_base: '-50.00', partner: '0.00', ops: '0.00', club: '0.00' })],
+        money: { pct: null, accrued: null, balance: null } })));
+      await go33(nul, n);
+      const nd = await W3(nul, 'opsStats.noData'), r3 = await nul.p.$eval('#view [data-biz="3"]', e => e.textContent).catch(() => ''), r4 = await nul.p.$eval('#view [data-biz="4"]', e => e.textContent).catch(() => '');
+      if (!r3.includes(nd) || !r3.includes(await W3(nul, 'opsStats.biz.noPartner')) || /\d\s?฿/.test(r3)) bad.push(`${n}: revenue/partner null — не «нет данных» и K2: «${r3}»`);
+      if (!r4.includes(await sum3(nul, '0'))) bad.push(`${n}: revenue 0 — не нулём: «${r4}»`);
+      const h = await card3(nul, await W3(nul, 'opsStats.shares.title'));
+      if (!h || (h.match(new RegExp((await W3(nul, 'opsStats.shares.unset')).replace('.', '\\.'), 'g')) || []).length !== 2 || /0 %/.test(h)) bad.push(`${n}: share_* null — не H1 у обоих: «${h}»`);
+      const m = await card3(nul, await W3(nul, 'opsStats.months.title'));
+      const d1 = await W3(nul, 'opsStats.months.opsNone', { net: await sum3(nul, '3000.00'), partner: await sum3(nul, '900.00'), pct: '30' });
+      const d2 = await W3(nul, 'opsStats.months.detail', { net: await sum3(nul, '-50.00'), partner: await sum3(nul, '0'), pct: '30', ops: await sum3(nul, '0') });
+      if (!m || !m.includes(d1)) bad.push(`${n}: месяц с ops null — не M2 при числах строки: «${m}»`);
+      if (!m || !m.includes(d2)) bad.push(`${n}: месяц с нулями и отрицательной чистой — не числами: «${m}»`);
+      const rows = await nul.p.$$eval('#view .card .rows > div', es => es.map(e => e.textContent));
+      const mr = rows.filter(t => t.includes('Чайная') && t.includes('Чистая'))[0] || '';
+      if (!mr.endsWith(await sum3(nul, '2010.00'))) bad.push(`${n}: club месяца при ops null — не число сервера: «${mr}»`);
+      const D = await card3(nul, await W3(nul, 'opsStats.money.titleNoPct'));
+      if (!D || !D.includes(await W3(nul, 'opsStats.money.pctNone')) || !D.includes((await W3(nul, 'opsStats.money.accrued')) + nd) || !D.includes((await W3(nul, 'opsStats.money.balance')) + nd))
+        bad.push(`${n}: money с null — не D3 и «нет данных»: «${D}»`);
+      if (nul.errs.length) bad.push(`${n}: ошибки страницы (null) ${nul.errs.join('; ')}`);
+      await nul.ctx.close();
+      // M3: каждое из четырёх полей строки M null по отдельности — отказ целиком, чисел и «нет данных» нет
+      for (const k of ['net_base', 'partner', 'partner_pct', 'club']) {
+        const e = await osopen(OPS, () => json(200, OS_RESP({ months: [OS_MON({ [k]: null })] })));
+        await go33(e, n);
+        const ve = await e.view();
+        if (!ve.includes(await W3(e, 'opsStats.error')) || ve.includes(await W3(e, 'opsStats.noData')) || /\d\s?฿/.test(ve)) bad.push(`${n}: ${k} null в строке M — не M3 (отказ целиком): «${ve}»`);
+        if (e.errs.length) bad.push(`${n}: ошибки страницы (M3 ${k}) ${e.errs.join('; ')}`);
+        await e.ctx.close();
+      }
+      // ноль — не «нет данных»: доля клуба 0 (партнёру 100) — «0 %», а не H1; pct 0 — «Мои 0 %», а не D3
+      const z0 = await osopen(OPS, () => json(200, OS_RESP({ businesses: [OS_BIZ(3, 'Чайная', { share_club: '0.00', share_partner: '100.00' })], months: [],
+        money: { pct: '0.00', accrued: '90.00', balance: '270.00' } })));
+      await go33(z0, n);
+      const h0 = await card3(z0, await W3(z0, 'opsStats.shares.title')), v0 = await z0.view();
+      if (!h0 || !h0.includes(await W3(z0, 'opsStats.shares.row', { club: '0', partner: '100' })) || h0.includes(await W3(z0, 'opsStats.shares.unset'))) bad.push(`${n}: доля 0 — не «0 %» или H1: «${h0}»`);
+      if (!(await card3(z0, await W3(z0, 'opsStats.money.title', { pct: '0' }))) || v0.includes(await W3(z0, 'opsStats.money.pctNone'))) bad.push(`${n}: pct 0 — не «Мои 0 %» или D3`);
+      await z0.ctx.close();
+      const z = await osopen(OPS, () => json(200, OS_RESP({ businesses: [], months: [], money: { pct: '3.00', accrued: '0.00', balance: '0.00' } })));
+      await go33(z, n);
+      const vz = await z.view(), Dz = await card3(z, await W3(z, 'opsStats.money.title', { pct: '3' }));
+      if (!vz.includes(await W3(z, 'opsStats.biz.none')) || vz.includes(await W3(z, 'opsStats.shares.title'))) bad.push(`${n}: бизнесов нет — не K1 или H стоит`);
+      if (!Dz || !Dz.includes((await W3(z, 'opsStats.money.accrued')) + (await sum3(z, '0'))) || !Dz.includes((await W3(z, 'opsStats.money.balance')) + (await sum3(z, '0')))) bad.push(`${n}: нули D — не нулями: «${Dz}»`);
+      await z.ctx.close();
+      const src = fs.readFileSync(ROOT + '/js/18-ekrany-mastera.js', 'utf8');
+      if (/Мои 3|70 %|30 %/.test(src) || /Мои 3/.test(fs.readFileSync(ROOT + '/js/00-slova.js', 'utf8'))) bad.push(`${n}: литерал процента в коде`);
+    }
+    {
+      // os-period: ‹ уходит запросом с `at` прошлого месяца при том же period, и на экране выручка прошлого окна; › погашена
+      // на текущем, после ‹ — нет, и возвращает в текущий месяц (ревью #406 на все четыре страницы). Образец — ms-period
+      const n = 'os-period';
+      let first = null;
+      const s = await osopen(OPS, p => { first = first || p.get('at');
+        return json(200, OS_RESP({ kind: p.get('period'), businesses: [OS_BIZ(3, 'Чайная', { revenue: String(p.get('at')).slice(0, 7) === String(first).slice(0, 7) ? '4200.00' : '110.00' })] })); });
+      await go33(s, n);
+      const row = async () => s.p.$eval('#view [data-biz="3"]', e => e.textContent).catch(() => '');
+      const q = () => s.calls.filter(c => c.method === 'GET' && /\/stats\/ops/.test(c.url)).map(c => new URL(c.url).searchParams);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(first || '')) bad.push(`${n}: первый запрос без дня at: «${first}»`);
+      if (!(await s.p.$('[data-action="os-next"][disabled]'))) bad.push(`${n}: › не погашена на текущем периоде`);
+      await s.p.click('[data-action="os-prev"]', { timeout: 3000 }).catch(() => bad.push(`${n}: нет ‹`)); await s.p.waitForTimeout(400);
+      const prev = q().slice(-1)[0];
+      if (!prev || prev.get('period') !== 'month' || !(String(prev.get('at')).slice(0, 7) < String(first).slice(0, 7))) bad.push(`${n}: ‹ не спросила прошлый месяц: ${prev && prev.toString()}`);
+      const r1 = await row();
+      if (!r1.includes(await sum3(s, '110.00')) || r1.includes(await sum3(s, '4200.00'))) bad.push(`${n}: после ‹ на экране не выручка прошлого окна: «${r1}»`);
+      if (await s.p.$('[data-action="os-next"][disabled]')) bad.push(`${n}: › погашена на прошлом периоде`);
+      await s.p.click('[data-action="os-next"]', { timeout: 3000 }).catch(() => bad.push(`${n}: › не нажать`)); await s.p.waitForTimeout(400);
+      const nx = q().slice(-1)[0], r2 = await row();
+      if (!nx || String(nx.get('at')).slice(0, 7) !== String(first).slice(0, 7) || nx.get('period') !== 'month') bad.push(`${n}: › не вернула к текущему месяцу: ${nx && nx.toString()}`);
+      if (!r2.includes(await sum3(s, '4200.00'))) bad.push(`${n}: после › не выручка текущего окна: «${r2}»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // os-pozdniy: ответ месяца задержан, неделя пришла раньше — на экране выручка недели (держит `gen !== OPS.gen` в
+      // loadOpsStats). Образец — ms-pozdniy, art-pozdniy
+      const n = 'os-pozdniy';
+      let landed = false;
+      const s = await osopen(OPS, p => p.get('period') === 'month'
+        ? new Promise(r => setTimeout(() => { landed = true; r(json(200, OS_RESP({ kind: 'month', businesses: [OS_BIZ(3, 'Чайная', { revenue: '7777.00' })] }))); }, 1500))
+        : json(200, OS_RESP({ kind: p.get('period'), businesses: [OS_BIZ(3, 'Чайная', { revenue: '760.00' })] })));
+      await wire33(s);
+      await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
+      await s.p.click('#view [data-go="opsStats"]', { timeout: 3000 }).catch(() => bad.push(`${n}: на «Управлении» нет двери opsStats`));
+      await s.p.waitForTimeout(100);
+      await s.p.click('[data-action="os-period:week"]', { timeout: 3000 }).catch(() => bad.push(`${n}: нет разреза week`));
+      await s.p.waitForTimeout(300);
+      if (landed) bad.push(`${n}: ответ месяца пришёл раньше запроса недели — гонки не было, случай гарда не проверяет`);
+      await s.p.waitForTimeout(1600);
+      if (!landed) bad.push(`${n}: задержанный ответ месяца так и не пришёл — гонки не было`);
+      const r = await s.p.$eval('#view [data-biz="3"]', e => e.textContent).catch(() => '');
+      if (r.includes(await sum3(s, '7777.00')) || !r.includes(await sum3(s, '760.00'))) bad.push(`${n}: поздний ответ месяца лёг на неделю: «${r}»`);
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      // os-dver: без ops_director и admin двери O0 нет, прямой вход — «Сюда нельзя» без запроса; контроль — опер-директор (go33 выше)
+      const n = 'os-dver';
+      const M = clone(OWNER); M.roles = [{ role: 'art_director', direction_id: null }];
+      const s = await osopen(M, () => json(200, OS_RESP()));
+      await wire33(s);
+      await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
+      if (await s.p.evaluate(() => mayOps())) bad.push(`${n}: фикстура без ops_director проходит mayOps — контроль не различает`);
+      if (await s.p.$('#view [data-go="opsStats"]')) bad.push(`${n}: дверь «Статистика бизнесов» без ops_director`);
+      await s.p.evaluate(() => go('opsStats')); await s.p.waitForTimeout(300);
+      if (s.calls.some(c => /\/stats\/ops/.test(c.url))) bad.push(`${n}: без права ручку спросили`);
+      await s.ctx.close();
+      const D = 'статистику бизнесов видит операционный директор';
+      const s2 = await osopen(OPS, () => json(403, { detail: D }));
+      await go33(s2, n);
+      const v = await s2.p.$eval('#view .deny .verbatim', e => e.textContent).catch(() => null);
+      if (v !== D) bad.push(`${n}: отказ «${v}», ждали словами сервера`);
+      await s2.ctx.close();
+    }
+    {
+      // os-zakryto: экран вне WIRED — у опер-директора двери O0 нет, прямой вход — заглушка soon без запроса /stats/ops.
+      // Положительный контроль — тот же опер-директор с WIRED.opsStats (go33 в случаях выше)
+      const n = 'os-zakryto';
+      const s = await osopen(OPS, () => json(200, OS_RESP()));
+      if (await s.p.evaluate(() => !!WIRED.opsStats)) bad.push(`${n}: opsStats уже в WIRED — дверь открыта, случай закрытой двери устарел (снять его вместе с открытием)`);
+      if (!(await s.p.evaluate(() => mayOpsStats()))) bad.push(`${n}: фикстура опер-директора не проходит mayOpsStats — контроль не различает`);
+      await s.p.evaluate(() => go('manage')); await s.p.waitForTimeout(300);
+      if (await s.p.$('#view [data-go="opsStats"]')) bad.push(`${n}: дверь «Статистика бизнесов» нарисована вне WIRED`);
+      await s.p.evaluate(() => go('opsStats')); await s.p.waitForTimeout(300);
+      if (s.calls.some(c => /\/stats\/ops/.test(c.url))) bad.push(`${n}: вне WIRED ручку /stats/ops спросили`);
+      if (await s.p.evaluate(() => !closed('opsStats'))) bad.push(`${n}: экран вне WIRED не закрыт`);
       if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
     }
@@ -14481,6 +14898,10 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     // шаг 35 (Cafe13KPG#1159): заглушки случаев `ps-*` против снимка stats-partner* (api#198; тело ручки в бою 38c5c28 то же)
     'stats-partner-closed': PS_RESP(), 'stats-partner-open': PS_RESP({ shares: { closed: false, partner: null, club: null, ops: null, share_partner_pct: null } }),
     'stats-partner-day': PS_RESP({ kind: 'day', shares: { closed: false, partner: null, club: null, ops: null, share_partner_pct: null } }),
+    // шаг 33 (Cafe13KPG#1158): заглушки случаев `os-*` против снимка stats-ops* (api#197; тело ручки в бою 38c5c28 то же)
+    'stats-ops': OS_RESP({ months: [] }), 'stats-ops-day': OS_RESP({ kind: 'day', months: [] }), 'stats-ops-month-closed': OS_RESP(),
+    // шаг 36 (Cafe13KPG#1160): заглушки случаев `my-*` против снимка stats-me* (913eeef; тело ручки в бою 38c5c28 то же)
+    'stats-me': MY_RESP(), 'stats-me-empty': MY_RESP({ events: { count: 0, spent: null }, topups: { count: 0, amount: '0.00' }, list: [] }),
     // фича 4 (Cafe13KPG#1009): заглушки случаев `odobr-*` против снимка api 410f240 (cafe13-api#187)
     'events-pending-approval': [ODOBR.PROW(41, 'Вечер работника')],
     'event-approve': ODOBR.DEC(41, true), 'event-reject': ODOBR.DEC(41, false, 'не наш формат')

@@ -1886,7 +1886,6 @@ problem.screen.bar	Меню	Menu	เมนู	မီနူး	js/00-slova.js:437
 problem.screen.teaReq	Согласование карточки мастера	Master card approval	การอนุมัติการ์ดมาสเตอร์	မာစတာကတ် အတည်ပြုခြင်း	js/00-slova.js:439		машинный
 problem.screen.teaBookReq	Бронь церемонии	Ceremony booking	การจองพิธี	အခမ်းအနား ကြိုတင်စာရင်းသွင်းမှု	js/00-slova.js:440		машинный
 partnerStats.door	Статистика бизнеса	Business statistics	สถิติธุรกิจ	လုပ်ငန်း စာရင်းအင်း	js/00-slova.js:163		машинный
-partnerStats.period.clockNote	Продажи считаются по дню продажи, доли — по закрытию месяца.	Sales are counted by the day of sale, shares by the month close.	ยอดขายนับตามวันที่ขาย ส่วนแบ่งนับตามการปิดเดือน	အရောင်းကို ရောင်းသည့်နေ့ဖြင့်၊ ဝေစုကို လပိတ်ချိန်ဖြင့် တွက်သည်။	js/00-slova.js:173		машинный
 partnerStats.sales.title	Продажи	Sales	ยอดขาย	အရောင်း	js/00-slova.js:174		машинный
 partnerStats.sales.net	Чистыми	Net	สุทธิ	အသားတင်	js/00-slova.js:177		машинный
 partnerStats.shares.partner	Партнёру · {pct} %	Partner · {pct} %	พาร์ทเนอร์ · {pct} %	မိတ်ဖက် · {pct} %	js/00-slova.js:179		машинный
@@ -1896,3 +1895,24 @@ partnerStats.shares.open	Доли считаются при закрытии м�
 partnerStats.wallet	На кошельке бизнеса	In the business wallet	ในกระเป๋าเงินของธุรกิจ	လုပ်ငန်း ပိုက်ဆံအိတ်ထဲတွင်	js/00-slova.js:184		машинный
 partnerStats.walletThrough	Зачислено по {month}	Credited through {month}	เข้าบัญชีถึง {month}	{month} အထိ ထည့်သွင်းပြီး	js/00-slova.js:185		машинный
 partnerStats.denyNote	Статистику бизнеса видит его партнёр.	Business statistics are visible to its partner.	สถิติธุรกิจดูได้เฉพาะพาร์ทเนอร์ของธุรกิจนั้น	လုပ်ငန်း စာရင်းအင်းကို ၎င်း၏ မိတ်ဖက်သာ မြင်နိုင်သည်။	js/00-slova.js:191		машинный
+opsStats.door	Статистика бизнесов	Business statistics	สถิติธุรกิจ	လုပ်ငန်း စာရင်းအင်း	js/00-slova.js:163		машинный
+opsStats.period.clockNote	Продажи считаются по дню продажи, доли — по закрытию месяца.	Sales are counted by the day of sale, shares by the month close.	ยอดขายนับตามวันที่ขาย ส่วนแบ่งนับตามการปิดเดือน	အရောင်းကို ရောင်းသည့်နေ့ဖြင့်၊ ဝေစုကို လပိတ်ချိန်ဖြင့် တွက်သည်။	js/00-slova.js:173		машинный
+opsStats.biz.row	Партнёр: {partner}	Partner: {partner}	พาร์ทเนอร์: {partner}	မိတ်ဖက်: {partner}	js/00-slova.js:175		машинный
+opsStats.shares.row	Клубу · {club} % · Партнёру · {partner} %	Club · {club} % · Partner · {partner} %	คลับ · {club} % · พาร์ทเนอร์ · {partner} %	ကလပ် · {club} % · မိတ်ဖက် · {partner} %	js/00-slova.js:179		машинный
+opsStats.shares.unset	Доли не назначены.	Shares are not set.	ยังไม่ได้กำหนดส่วนแบ่ง	ဝေစု မသတ်မှတ်ရသေးပါ။	js/00-slova.js:180		машинный
+opsStats.months.title	Закрытые месяцы	Closed months	เดือนที่ปิดแล้ว	ပိတ်ပြီးသော လများ	js/00-slova.js:181		машинный
+opsStats.months.detail	Чистая {net} · Партнёру {partner} ({pct} %) · Мне {ops}	Net {net} · Partner {partner} ({pct} %) · Me {ops}	สุทธิ {net} · พาร์ทเนอร์ {partner} ({pct} %) · ฉัน {ops}	အသားတင် {net} · မိတ်ဖက် {partner} ({pct} %) · ကျွန်ုပ် {ops}	js/00-slova.js:183		машинный
+opsStats.months.opsNone	Чистая {net} · Партнёру {partner} ({pct} %) · Мне — нет данных	Net {net} · Partner {partner} ({pct} %) · Me — no data	สุทธิ {net} · พาร์ทเนอร์ {partner} ({pct} %) · ฉัน — ไม่มีข้อมูล	အသားတင် {net} · မိတ်ဖက် {partner} ({pct} %) · ကျွန်ုပ် — ဒေတာ မရှိပါ	js/00-slova.js:184		машинный
+opsStats.money.title	Мои {pct} %	My {pct} %	{pct} % ของฉัน	ကျွန်ုပ်၏ {pct} %	js/00-slova.js:186		машинный
+opsStats.money.titleNoPct	Моя доля	My share	ส่วนแบ่งของฉัน	ကျွန်ုပ်၏ ဝေစု	js/00-slova.js:187		машинный
+opsStats.money.pctNone	Доля сейчас не действует.	The share is not in effect now.	ส่วนแบ่งยังไม่มีผลในขณะนี้	ဝေစုသည် ယခု အကျိုးမသက်ရောက်ပါ။	js/00-slova.js:188		машинный
+opsStats.denyNote	Статистику бизнесов видит операционный директор.	Business statistics are visible to the operations director.	สถิติธุรกิจดูได้เฉพาะผู้อำนวยการฝ่ายปฏิบัติการ	လုပ်ငန်း စာရင်းအင်းကို လုပ်ငန်းဆောင်ရွက်မှု ဒါရိုက်တာသာ မြင်နိုင်သည်။	js/00-slova.js:196		машинный
+myStats.door	Моя статистика	My statistics	สถิติของฉัน	ကျွန်ုပ်၏ စာရင်းအင်း	js/00-slova.js:137		машинный
+myStats.period.clockNote	Записи считаются по дню ивента, пополнения — по дню зачисления.	Bookings are counted by the event day, top-ups by the day they are credited.	การจองนับตามวันที่จัดอีเวนต์ การเติมเงินนับตามวันที่เข้าบัญชี	စာရင်းသွင်းမှုကို ပွဲနေ့ဖြင့်၊ ငွေဖြည့်မှုကို ငွေဝင်သည့်နေ့ဖြင့် တွက်သည်။	js/00-slova.js:147		машинный
+myStats.events.none	Записей в этом периоде не было.	There were no bookings in this period.	ไม่มีการจองในช่วงเวลานี้	ဤကာလတွင် စာရင်းသွင်းမှု မရှိခဲ့ပါ။	js/00-slova.js:151		машинный
+myStats.topups.title	Пополнения	Top-ups	การเติมเงิน	ငွေဖြည့်မှုများ	js/00-slova.js:152		машинный
+myStats.topups.amount	Пополнено	Topped up	เติมเงินแล้ว	ဖြည့်ပြီးငွေ	js/00-slova.js:153		машинный
+myStats.topups.count	Пополнений	Top-ups	จำนวนการเติมเงิน	ငွေဖြည့်မှု အရေအတွက်	js/00-slova.js:154		машинный
+myStats.topups.none	Пополнений в этом периоде не было.	There were no top-ups in this period.	ไม่มีการเติมเงินในช่วงเวลานี้	ဤကာလတွင် ငွေဖြည့်မှု မရှိခဲ့ပါ။	js/00-slova.js:155		машинный
+myStats.money.nowNote	На счёте — на сегодня, а не за период.	Balance is as of today, not for the period.	ยอดในบัญชีเป็นของวันนี้ ไม่ใช่ของช่วงเวลา	လက်ကျန်ငွေသည် ယနေ့အတွက်ဖြစ်ပြီး ကာလအတွက် မဟုတ်ပါ။	js/00-slova.js:158		машинный
+myStats.denyNote	Свою статистику видит тот, кто вошёл в приложение.	Your statistics are visible to whoever has signed in to the app.	สถิติของคุณดูได้เมื่อเข้าสู่ระบบแอปแล้ว	အက်ပ်သို့ ဝင်ထားသူသာ မိမိ၏ စာရင်းအင်းကို မြင်နိုင်သည်။	js/00-slova.js:166		машинный

@@ -745,3 +745,225 @@ Object.assign(SCREENS, {
     return seg + nav + S + H + W;
   },
 });
+
+/* ── шаг 33: статистика опер-директора (Cafe13KPG#1158, рецепт `_docs/recept/ekran/33/opsStats.md`, miniapp#405; форма —
+   `/stats/ops`, api#197, в бою 38c5c28 `app/routers/stats.py:262`). Право — `mayOps()` (сервер `_is_ops`). Числа — как у
+   шага 34: null — «нет данных», 0 — нулём, битое — отказ целиком. Ключа `money` нет — карточки «Мои {pct} %» нет
+   (строк `ops_director` в книге ещё не было). Блока «Ивенты в бизнесах» нет: связи место↔бизнес в базе нет (рецепт).
+   Экран вне WIRED: дверь O0 рисуется только при WIRED.opsStats — её открывает координатор отдельной строкой. ── */
+var OPS = { period: 'month', at: '', data: null, fail: '', deny: '', gen: 0 };
+function mayOpsStats() { return LIVE && mayOps(); }
+function osLabel(period, ymd) {
+  var s = csStart(period, ymd);
+  if (period === 'day') return slovo('opsStats.period.dayLabel', { date: csDay(s) });
+  if (period === 'month') {
+    var w = bmMonth(Date.parse(s.slice(0, 8) + '15T12:00:00Z')).split(' ');
+    return slovo('opsStats.period.monthLabel', { month: w[0], year: s.slice(0, 4) });
+  }
+  var e = csAdd(s, 6), a = s.split('-'), b = e.split('-');
+  return slovo('opsStats.period.weekLabel', { from: Number(a[2]) + (a[1] === b[1] ? '' : ' ' + MONTHS[Number(a[1]) - 1]),
+                                              to: Number(b[2]) + ' ' + MONTHS[Number(b[1]) - 1] });
+}
+/* Битая часть — отказ целиком: страница с пропавшим блоком читалась бы полной. Ноль не подставляется нигде. */
+function fromOpsStats(d) {
+  if (!d || typeof d !== 'object' || !Array.isArray(d.businesses) || !Array.isArray(d.months)) return null;
+  var out = { biz: [], months: [], hasMoney: Object.prototype.hasOwnProperty.call(d, 'money') }, i, x, r;
+  for (i = 0; i < d.businesses.length; i++) {
+    x = d.businesses[i];
+    if (!x || typeof x.id !== 'number' || typeof x.title !== 'string') return null;
+    r = { id: x.id, title: x.title, partner: typeof x.partner === 'string' && x.partner ? x.partner : null,
+          club: stNum(x.share_club, true), partnerPct: stNum(x.share_partner, true), revenue: stNum(x.revenue, true) };
+    if (stBad([r.club, r.partnerPct, r.revenue])) return null;
+    out.biz.push(r);
+  }
+  for (i = 0; i < d.months.length; i++) {
+    x = d.months[i];
+    var at = x && typeof x.period_start === 'string' ? Date.parse(x.period_start) : NaN;
+    if (!x || typeof x.title !== 'string' || !isFinite(at)) return null;
+    r = { title: x.title, at: at, club: stNum(x.club, true), net: stNum(x.net_base, true), partner: stNum(x.partner, true),
+          pct: stNum(x.partner_pct, true), ops: stNum(x.ops, true) };
+    if (stBad([r.club, r.net, r.partner, r.pct, r.ops])) return null;
+    // M3: строки M — записи `account = 'business'`, их CHECK не даёт null; пришёл — форма сломана, отказ целиком
+    if (r.club === null || r.net === null || r.partner === null || r.pct === null) return null;
+    out.months.push(r);
+  }
+  if (out.hasMoney) {
+    var m = d.money;
+    if (!m || typeof m !== 'object') return null;
+    out.pct = stNum(m.pct, true); out.accrued = stNum(m.accrued, true); out.balance = stNum(m.balance, true);
+    if (stBad([out.pct, out.accrued, out.balance])) return null;
+  }
+  return out;
+}
+function loadOpsStats() {
+  if (!mayOpsStats()) return;
+  var gen = ++OPS.gen, who = WHO;
+  OPS.data = null; OPS.fail = ''; OPS.deny = '';
+  api('GET', '/stats/ops?period=' + OPS.period + '&at=' + OPS.at).then(function (r) {
+    if (gen !== OPS.gen || who !== WHO) return;
+    var got = r.status === 200 ? fromOpsStats(r.data) : null;
+    if (got) OPS.data = got;
+    else if (r.status === 403) OPS.deny = detailOf(r) || failText(r);
+    else OPS.fail = failText(r);
+    if (current === 'opsStats') render();
+  });
+}
+function opsMove(dir) {
+  if (dir > 0 && csStart(OPS.period, OPS.at) >= csStart(OPS.period, msToday())) return;   // › погашена на текущем
+  OPS.at = csShift(OPS.period, OPS.at, dir); loadOpsStats(); render();
+}
+// одно место печати числа экрана: null — «нет данных» словом, а не нулём; plain — текстом для подстановки в слово
+function osNum(v, money, plain) {
+  var t = v === null ? slovo('opsStats.noData') : money ? bmSum(v) : String(v);
+  return plain ? t : v === null ? '<span class="small">' + esc(t) + '</span>' : '<b class="num">' + esc(t) + '</b>';
+}
+Object.assign(SCREENS, {
+  opsStats: function () {
+    if (!mayOpsStats()) return '<div class="card quiet"><div class="col"><b>' + esc(slovo('opsStats.denyTitle')) + '</b>' +
+      '<span class="small">' + esc(slovo('opsStats.denyNote')) + '</span></div></div>';
+    // ключ — литералом у каждого разреза: склеенный из частей ключ прибору (slova-klyuchi) не проверить
+    var P = [['day', slovo('opsStats.period.day')], ['week', slovo('opsStats.period.week')], ['month', slovo('opsStats.period.month')]];
+    var seg = '<div class="seg">' + P.map(function (x) {
+      return '<button type="button" data-action="os-period:' + x[0] + '" aria-pressed="' + (OPS.period === x[0]) + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+    var last = csStart(OPS.period, OPS.at) >= csStart(OPS.period, msToday());
+    var nav = '<div class="row"><button type="button" class="icon-btn" data-action="os-prev" aria-label="' + esc(slovo('opsStats.period.prev')) + '">‹</button>' +
+      '<b>' + esc(osLabel(OPS.period, OPS.at)) + '</b>' +
+      '<button type="button" class="icon-btn" data-action="os-next" aria-label="' + esc(slovo('opsStats.period.next')) + '"' + (last ? ' disabled' : '') + '>›</button></div>' +
+      '<span class="small">' + esc(slovo('opsStats.period.clockNote')) + '</span>';
+    if (OPS.deny) return seg + nav + '<div class="deny" role="alert">' + svg(ICON.info) + '<span class="verbatim">' + esc(OPS.deny) + '</span></div>';
+    if (OPS.fail) return seg + nav + '<div class="card quiet"><div class="row"><span class="small">' + esc(slovo('opsStats.error')) + '</span>' +
+      '<button type="button" class="btn quiet" data-action="os-retry">' + esc(slovo('opsStats.retry')) + '</button></div></div>';
+    if (!OPS.data) return seg + nav + '<div class="card quiet"><span class="small">' + esc(slovo('opsStats.loading')) + '</span></div>';
+    var s = OPS.data;
+    var row = function (label, html) { return '<div><span class="small">' + esc(label) + '</span>' + html + '</div>'; };
+    // K: partner_id в разметку не кладётся (рецепт), data-biz — номер бизнеса; K2 — «Партнёра нет» при partner: null
+    var K = '<div class="card"><b>' + esc(slovo('opsStats.biz.title')) + '</b>' + (!s.biz.length
+        ? '<span class="small">' + esc(slovo('opsStats.biz.none')) + '</span>'
+        : '<div class="rows">' + s.biz.map(function (b) {
+          return '<div data-biz="' + b.id + '"><span class="grow"><b class="clamp1">' + esc(b.title) + '</b>' +
+            '<span class="small">' + esc(b.partner === null ? slovo('opsStats.biz.noPartner') : slovo('opsStats.biz.row', { partner: b.partner })) + '</span></span>' +
+            osNum(b.revenue, true) + '</div>';
+        }).join('') + '</div>') + '</div>';
+    // H1 — словом, а не «0 %»: любой share_* null — доли не назначены
+    var H = !s.biz.length ? '' : '<div class="card"><b>' + esc(slovo('opsStats.shares.title')) + '</b><div class="rows">' + s.biz.map(function (b) {
+      return row(b.title, '<span class="small">' + esc(b.club === null || b.partnerPct === null ? slovo('opsStats.shares.unset')
+        : slovo('opsStats.shares.row', { club: String(b.club), partner: String(b.partnerPct) })) + '</span>');
+    }).join('') + '</div></div>';
+    var M = '<div class="card"><b>' + esc(slovo('opsStats.months.title')) + '</b>' + (!s.months.length
+        ? '<span class="small">' + esc(slovo('opsStats.months.none')) + '</span>'
+        : '<div class="rows">' + s.months.map(function (m) {
+          // месяц — из period_start в поясе клуба (bmMonth), а не из `month` сервера (Cafe13KPG#961)
+          var det = { net: osNum(m.net, true, true), partner: osNum(m.partner, true, true), pct: osNum(m.pct, false, true), ops: osNum(m.ops, true, true) };
+          return '<div><span class="grow"><span class="small">' + esc(slovo('opsStats.months.row', { month: bmMonth(m.at), title: m.title })) + '</span>' +
+            '<span class="small">' + esc(m.ops === null ? slovo('opsStats.months.opsNone', det) : slovo('opsStats.months.detail', det)) + '</span></span>' +
+            osNum(m.club, true) + '</div>';
+        }).join('') + '</div>') + '</div>';
+    // D — только при ключе money; процент заголовка — money.pct сервера, не литерал
+    var D = !s.hasMoney ? '' : '<div class="card"><b>' + esc(s.pct === null ? slovo('opsStats.money.titleNoPct') : slovo('opsStats.money.title', { pct: String(s.pct) })) + '</b>' +
+      '<div class="rows">' + row(slovo('opsStats.money.accrued'), osNum(s.accrued, true)) + row(slovo('opsStats.money.balance'), osNum(s.balance, true)) + '</div>' +
+      (s.pct === null ? '<span class="small">' + esc(slovo('opsStats.money.pctNone')) + '</span>' : '') + '</div>';
+    return seg + nav + K + H + M + D;
+  },
+});
+
+/* ── шаг 36: «моя» статистика (Cafe13KPG#1160, рецепт `_docs/recept/ekran/36/myStats.md`, miniapp#403; форма —
+   `/stats/me`, api#195, в бою 38c5c28 `app/routers/stats.py:195`, снимок stats-me на 913eeef — тело ручки то же).
+   Зритель — любой вошедший (№42 «а»); смотрящий = сам, чужого сервер не отдаёт. Книга всех чисел — `ledger`:
+   `events.spent` — живые строки входа со счёта за мои записи окна (`null` при `count` 0), `topups` — мои зачисленные
+   пополнения окна по `ledger.at` без доли мастера, `money.balance` — остаток «сейчас», как `/me`. Правило чисел —
+   шага 34 (stNum/stBad; «нет данных» печатает только mysNum). Строка списка — в ОБЩИЙ `eventReport`.
+   Экран вне WIRED: дверь Y0 на «Клубе» рисуется только при WIRED.myStats — её открывает координатор. ── */
+var MYS = { period: 'month', at: '', data: null, fail: '', deny: '', gen: 0 };
+function mayMyStats() { return LIVE; }
+function mysLabel(period, ymd) {
+  var s = csStart(period, ymd);
+  if (period === 'day') return slovo('myStats.period.dayLabel', { date: csDay(s) });
+  if (period === 'month') {
+    var w = bmMonth(Date.parse(s.slice(0, 8) + '15T12:00:00Z')).split(' ');
+    return slovo('myStats.period.monthLabel', { month: w[0], year: s.slice(0, 4) });
+  }
+  var e = csAdd(s, 6), a = s.split('-'), b = e.split('-');
+  return slovo('myStats.period.weekLabel', { from: Number(a[2]) + (a[1] === b[1] ? '' : ' ' + MONTHS[Number(a[1]) - 1]),
+                                             to: Number(b[2]) + ' ' + MONTHS[Number(b[1]) - 1] });
+}
+/* Битая часть — отказ целиком: страница с пропавшим блоком читалась бы полной. Ноль не подставляется нигде. */
+function fromMyStats(d) {
+  if (!d || typeof d !== 'object') return null;
+  var e = d.events, t = d.topups, m = d.money, l = d.list;
+  if (!e || typeof e !== 'object' || !t || typeof t !== 'object' || !m || typeof m !== 'object' || !Array.isArray(l)) return null;
+  var out = { count: stNum(e.count), spent: stNum(e.spent, true), tCount: stNum(t.count), tAmount: stNum(t.amount, true),
+              balance: stNum(m.balance, true), list: [] };
+  if (stBad([out.count, out.spent, out.tCount, out.tAmount, out.balance])) return null;
+  for (var i = 0; i < l.length; i++) {
+    var x = l[i];
+    if (!x || typeof x.id !== 'number' || typeof x.title !== 'string' || typeof x.starts_at !== 'string') return null;
+    var at = new Date(x.starts_at), paid = stNum(x.paid, true);
+    if (isNaN(at.getTime()) || stBad([paid])) return null;
+    out.list.push({ id: x.id, title: x.title, ymd: bkk(at).ymd, at: at.getTime(), paid: paid });
+  }
+  out.list.sort(function (a, b) { return a.at - b.at || a.id - b.id; });
+  return out;
+}
+function loadMyStats() {
+  if (!mayMyStats()) return;
+  var gen = ++MYS.gen, who = WHO;
+  MYS.data = null; MYS.fail = ''; MYS.deny = '';
+  api('GET', '/stats/me?period=' + MYS.period + '&at=' + MYS.at).then(function (r) {
+    if (gen !== MYS.gen || who !== WHO) return;
+    var got = r.status === 200 ? fromMyStats(r.data) : null;
+    if (got) MYS.data = got;
+    else if (r.status === 403) MYS.deny = detailOf(r) || failText(r);
+    else MYS.fail = failText(r);
+    if (current === 'myStats') render();
+  });
+}
+function mysMove(dir) {
+  if (dir > 0 && csStart(MYS.period, MYS.at) >= csStart(MYS.period, msToday())) return;   // › погашена на текущем
+  MYS.at = csShift(MYS.period, MYS.at, dir); loadMyStats(); render();
+}
+// одно место печати числа экрана: null — «нет данных» словом, а не нулём
+function mysNum(v, money) {
+  return v === null ? '<span class="small">' + esc(slovo('myStats.noData')) + '</span>' : '<b class="num">' + esc(money ? bmSum(v) : String(v)) + '</b>';
+}
+Object.assign(SCREENS, {
+  myStats: function () {
+    if (!mayMyStats()) return '<div class="card quiet"><div class="col"><b>' + esc(slovo('myStats.denyTitle')) + '</b>' +
+      '<span class="small">' + esc(slovo('myStats.denyNote')) + '</span></div></div>';
+    // ключ — литералом у каждого разреза: склеенный из частей ключ прибору (slova-klyuchi) не проверить
+    var P = [['day', slovo('myStats.period.day')], ['week', slovo('myStats.period.week')], ['month', slovo('myStats.period.month')]];
+    var seg = '<div class="seg">' + P.map(function (x) {
+      return '<button type="button" data-action="mys-period:' + x[0] + '" aria-pressed="' + (MYS.period === x[0]) + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+    var last = csStart(MYS.period, MYS.at) >= csStart(MYS.period, msToday());
+    var nav = '<div class="row"><button type="button" class="icon-btn" data-action="mys-prev" aria-label="' + esc(slovo('myStats.period.prev')) + '">‹</button>' +
+      '<b>' + esc(mysLabel(MYS.period, MYS.at)) + '</b>' +
+      '<button type="button" class="icon-btn" data-action="mys-next" aria-label="' + esc(slovo('myStats.period.next')) + '"' + (last ? ' disabled' : '') + '>›</button></div>' +
+      '<span class="small">' + esc(slovo('myStats.period.clockNote')) + '</span>';
+    if (MYS.deny) return seg + nav + '<div class="deny" role="alert">' + svg(ICON.info) + '<span class="verbatim">' + esc(MYS.deny) + '</span></div>';
+    if (MYS.fail) return seg + nav + '<div class="card quiet"><div class="row"><span class="small">' + esc(slovo('myStats.error')) + '</span>' +
+      '<button type="button" class="btn quiet" data-action="mys-retry">' + esc(slovo('myStats.retry')) + '</button></div></div>';
+    if (!MYS.data) return seg + nav + '<div class="card quiet"><span class="small">' + esc(slovo('myStats.loading')) + '</span></div>';
+    var s = MYS.data;
+    var row = function (l, html) { return '<div><span class="small">' + esc(l) + '</span>' + html + '</div>'; };
+    // пустой блок — по СЧЁТЧИКУ (рецепт, правило 34/masterStats): «Записей 0» числом и E1 ВМЕСТО «Оплачено» — сервер
+    // отдаёт там null, и «нет данных» под нулём записей врало бы
+    var E = '<div class="card"><b>' + esc(slovo('myStats.events.title')) + '</b><div class="rows">' + row(slovo('myStats.events.count'), mysNum(s.count)) +
+        (s.count === 0 ? '' : row(slovo('myStats.events.spent'), mysNum(s.spent, true))) + '</div>' +
+      (s.count === 0 ? '<span class="small">' + esc(slovo('myStats.events.none')) + '</span>' : '') + '</div>';
+    // T: «Пополнено» — первой строкой (рецепт), при 0 пополнений — T1 вместо неё, «Пополнений 0» числом
+    var T = '<div class="card"><b>' + esc(slovo('myStats.topups.title')) + '</b><div class="rows">' +
+        (s.tCount === 0 ? '' : row(slovo('myStats.topups.amount'), mysNum(s.tAmount, true))) +
+        row(slovo('myStats.topups.count'), mysNum(s.tCount)) + '</div>' +
+      (s.tCount === 0 ? '<span class="small">' + esc(slovo('myStats.topups.none')) + '</span>' : '') + '</div>';
+    var D = '<div class="card"><b>' + esc(slovo('myStats.money.title')) + '</b><div class="rows">' + row(slovo('myStats.money.balance'), mysNum(s.balance, true)) + '</div>' +
+      '<span class="small">' + esc(slovo('myStats.money.nowNote')) + '</span></div>';
+    var L = s.count === 0 || !s.list.length ? '' : '<span class="label">' + esc(slovo('myStats.list.title')) + '</span><div class="list">' +
+      s.list.map(function (x) {
+        return '<button type="button" class="listitem" data-action="mys-event:' + x.id + '"><span class="grow"><b class="clamp1">' + esc(x.title) + '</b>' +
+          '<span class="small">' + esc(slovo('myStats.list.row', { date: msDate(x.ymd) })) + '</span></span>' +
+          mysNum(x.paid, true) + svg(ICON.chev, 'chev') + '</button>';
+      }).join('') + '</div>';
+    return seg + nav + E + T + D + L;
+  },
+});
