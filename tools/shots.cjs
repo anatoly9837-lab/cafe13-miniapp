@@ -197,8 +197,14 @@ const LIVE_ME = (roles) => ({
   // роль строкой — без направления; объектом { role, direction_id } — грант на дело (фича 10: myBiz)
   roles: roles.map(r => typeof r === 'string' ? { role: r, direction_id: null } : r)
 });
+/* Ответ ручки НЕ 200 (Cafe13KPG#1158, решение coordinator-3 о виде отказа): значение фикстуры `ОТВЕТ(код, тело)`
+   вместо голого тела. Голое тело — по-прежнему 200. Нужен виду, который снимает ОТКАЗ действием человека: сервер
+   отвечает отказом на нажатие, а не на вход. */
+class Ответ { constructor(код, тело) { this.код = код; this.тело = тело; } }
+const ОТВЕТ = (код, тело) => new Ответ(код, тело);
 const LIVE_SHOTS = [
-  // [имя, экран, довод, признак, группа, подпись, роли, { префикс ручки: тело ответа 200 }]
+  // [имя, экран, довод, признак, группа, подпись, роли, { префикс ручки: тело ответа 200 | ОТВЕТ(код, тело) },
+  //  щелчок входа, дверь (#552), щелчок ПОСЛЕ входа — действие человека на открытом экране]
   ['62-art-stats', 'artStats', null, 'Мастер А', 'Клуб · ответственность',
    'Статистика арт-директора (шаг 32, рецепт `_docs/recept/ekran/32/artStats.md`): переключатель «День · Неделя · Месяц», ' +
    'период со стрелками, блоки «Ивенты», «Мастера» и «Деньги» и три надписи, без которых экран врёт. ⚠ Снимок ЖИВОГО режима ' +
@@ -331,6 +337,22 @@ const LIVE_SHOTS = [
    '#fix'],
   /* долг шага 14 (Cafe13KPG#1157): живые виды. Ключ ручки `/stats/event/N` — написание снимка api (страж формы
      ищет снимок по нему же); `N` в ключе — любой номер в пути (сопоставление `ручкаСошлась` ниже). */
+  /* отказ смены состояния заказа (рецепт `_docs/recept/ekran/22/barQueue.md:67`, решение coordinator-3 в #1158): путь
+     как у человека — работник бизнеса 9 открывает очередь, жмёт «Принять» у заказа 3, сервер отвечает 403 словами
+     `_needs_bar_side` (cafe13-api `app/routers/bar.py`, 1740f06). Ни класс, ни состояние в страницу не подставляются:
+     `.deny`/`.verbatim` рисует сам клиент из ответа. Признак — слова сервера: без отказа их на экране нет. */
+  ['98-bar-queue-deny', 'barQueue', null, 'это делает бар или куратор направления', 'Бар · исполнитель',
+   'Очередь заказов, отказ смены состояния (шаг 22, рецепт `_docs/recept/ekran/22/barQueue.md`): работник бизнеса нажал ' +
+   '«Принять», сервер отказал, и отказ напечатан его словами как есть в рамке отказа. ⚠ Снимок ЖИВОГО режима на фикстуре: ' +
+   'работник «Чайной у моря» (9), нажатие сделано съёмкой, ответ 403 — фикстура со словами сервера. Признак — сами слова отказа.',
+   [{ role: 'worker', direction_id: 9 }],
+   { '/directions': [{ id: 9, title: 'Чайная у моря', is_active: true, is_open: true }],
+     '/bar/orders/N/state': ОТВЕТ(403, { detail: 'это делает бар или куратор направления' }),
+     '/bar/orders': [{ id: 3, number: '261018-03', state: 'new', place: 'к столу 3', pay_method: 'balance',
+                       created_at: '2026-10-18T12:00:00+00:00', accepted_at: null, ready_at: null, served_at: null,
+                       received_at: null, member_id: 2, first_name: 'Гость', last_name: '', photo_url: null,
+                       items: [{ product_id: 1, qty: 1, title: 'Лимонад' }] }] },
+   null, null, '#view [data-action="q-making:3"]'],
   ['94-event-report', 'eventReport', 52, 'Только безналичные', 'Мастер',
    'Отчёт по одному ивенту (шаг 34, рецепт `_docs/recept/ekran/34/eventReport.md`): когда и где, записи и места, деньги ' +
    '(собрано, доля мастера и клуба после распределения) с надписью о наличных, плата за слот. ⚠ Снимок ЖИВОГО режима на ' +
@@ -369,6 +391,18 @@ const ручкаСошлась = (путь, ключ) => /\/N(\/|$)/.test(клю
   ? new RegExp('^' + ключ.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\/N(?=\/|$)/g, '/\\d+') + '$').test(путь)
   : путь.startsWith(ключ);
 const стражФормы = () => LIVE_SHOTS.flatMap(([имя, , , , , , , ручки]) => Object.keys(ручки).flatMap(ручка => {
+  if (ручки[ручка] instanceof Ответ) {
+    /* ответ не 200: снимок той же ручки с тем же кодом; нет его — общая форма отказа с тем же кодом у других ручек,
+       и это печатается строкой, а не проходит молча (снимка отказа именно этой ручки в api-keys.json нет) */
+    const { код, тело } = ручки[ручка];
+    const все = Object.entries(СНИМКИ_API).filter(([, v]) => v.status === код && формаСошлась(тело, v.shape));
+    const свои = все.filter(([, v]) => ручкаСошлась(v.request.split(' ')[1].split('?')[0], ручка));
+    if (свои.length) return [];
+    if (!все.length) return [имя + ': у ответа ' + код + ' ручки ' + ручка + ' нет снимка api ни у одной ручки — форма была бы выдумкой'];
+    console.log('  ' + имя + ': снимка ' + код + ' у ручки ' + ручка + ' нет; форма — общая форма отказа ' + код +
+                ' (снимков других ручек ' + все.length + ': ' + все.slice(0, 3).map(([к]) => к).join(', ') + ' …)');
+    return [];
+  }
   const снимки = Object.entries(СНИМКИ_API).filter(([, v]) => v.status === 200 &&
     v.request.split(' ')[0] === 'GET' && v.request.split(' ')[1].split('?')[0] === ручка);
   if (!снимки.length) return [имя + ': у ручки ' + ручка + ' снимка api нет — форма фикстуры была бы выдумкой'];
@@ -724,7 +758,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       HapticFeedback: { notificationOccurred: function () {}, selectionChanged: function () {} },
       BackButton: { onClick: function () {}, offClick: function () {}, show: function () {}, hide: function () {} },
       MainButton: { setText: function () {}, show: function () {}, hide: function () {}, onClick: function () {}, offClick: function () {} } } };`;
-    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок] of LIVE_SHOTS) {
+    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок, , после] of LIVE_SHOTS) {
       const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU' });
       await lctx.clock.setFixedTime(new Date(FIXED_NOW));
       await lctx.addInitScript(() => { try { localStorage.setItem('cafe13.consent', '0.1'); } catch (e) {} });
@@ -739,7 +773,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
         const j = (st, тело) => r.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify(тело) });
         if (путь === '/me') return j(200, LIVE_ME(roles));
         const ключ = Object.keys(ручки).find(k => ручкаСошлась(путь, k));
-        if (ключ) return j(200, ручки[ключ]);
+        if (ключ) return ручки[ключ] instanceof Ответ ? j(ручки[ключ].код, ручки[ключ].тело) : j(200, ручки[ключ]);
         if (/\/events(\/history)?$/.test(путь)) return j(200, []);
         безФикстуры.push(r.request().method() + ' ' + путь);
         return j(404, { detail: 'у съёмки нет фикстуры этой ручки' });
@@ -754,6 +788,14 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
         const где = await lp.evaluate(() => current);
         if (где !== screen) bad.push(name + ': щелчок открыл «' + где + '», а не «' + screen + '»');
       } else await lp.evaluate(([s, q]) => go(s, q), [screen, prm]);
+      if (после) {
+        // действие человека на открытом экране: ждать кнопку, нажать, напечатать, ЧТО экран сказал (отпечаток отказа)
+        try { await lp.click(после, { timeout: 4000 }); } catch (e) { bad.push(name + ': на «' + screen + '» нечего нажать — «' + после + '» не нажимается'); }
+        try { await lp.waitForFunction((m) => document.getElementById('view').textContent.includes(m), marker, { timeout: 4000 }); } catch (e) {}
+        const отпечаток = await lp.evaluate(() => [...document.querySelectorAll('#view .deny')].map(e =>
+          '.deny «' + e.textContent.trim() + '»' + (e.querySelector('.verbatim') ? ' · .verbatim «' + e.querySelector('.verbatim').textContent + '»' : ' · без .verbatim')));
+        console.log('  ' + name + ': после «' + после + '» ' + (отпечаток.length ? отпечаток.join(' | ') : 'отказа (.deny) на экране НЕТ'));
+      }
       try { await lp.waitForFunction((m) => document.getElementById('view').textContent.includes(m), marker, { timeout: 4000 }); } catch (e) {}
       await lp.evaluate(() => document.fonts.ready);
       const t = await text(lp);
