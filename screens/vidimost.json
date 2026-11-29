@@ -1,5 +1,5 @@
 {
- "снято": "2026-11-29T14:09:20.333Z",
+ "снято": "2026-11-29T14:30:25.653Z",
  "слепки_страницы": {
   "index.html": "8573f8e0f32cb74676ed5c57c1b2c280ddabd3ffb9c33ab7af1e2b3f41cba26d",
   "https://telegram.org/js/telegram-web-app.js": "— вне дерева (сеть)",
@@ -24,7 +24,7 @@
   "js/14-ekrany-meropriyatiya.js": "359919cb749f0d426a4409619b566ea427cc5127c1295f8e02928b281b4066a2",
   "js/15-ekrany-partner-soglasie.js": "0737612312e6cc7d89f1d0dd0418d6f2ce82b1a10eb2045c87b31c5fa05aeffd",
   "js/16-ekrany-bar.js": "d3369c83231941420f2833ace28bce7046be67b9694e0f9e875ca41c378c9c1f",
-  "js/17-ekrany-upravlenie.js": "2f0177f1747043f0be84f9d07c7d7448e0564358bc720f76d89947d7d156c0c2",
+  "js/17-ekrany-upravlenie.js": "2cc4405ace67d2bfed7d933fbbdfb60e12c361f7ed382135ba726fb279c03ddf",
   "js/18-ekrany-mastera.js": "e0c467b2606492f16b13330775166f391971521d001a05af47585b0a24770e30",
   "js/19-ekrany-lyudi.js": "8b1561bd88cb3070f158bf41a495e7e66aebd589b5542dced0f3ae902684bb55",
   "js/20-ekrany-sluzhebnye.js": "521f81e039268a47c40df607862c5772b34e75f92fa39b1e98afdae4c58d8bb8",
@@ -33,7 +33,7 @@
   "js/23-kalendar.js": "6eb1aaceeecc48f5e31128af3cd86e30ab1da0c04142ff8716bfe88466272f53",
   "js/22-zapusk.js": "24afbbfb235bf813e619fada3c61e35538f8231fec37c860c10dbdd00c316bcc"
  },
- "свод_слепков": "3de55333dca535769321ccce4c894e89f346ad792e022ec2535f93419deca0fc",
+ "свод_слепков": "f0279994d4eb60499fada6faf6a78a48cf1e0ea58595353df26f19d89847eff0",
  "предел": "вывод по коду клиента, не наблюдение под человеком",
  "роли_откуда": "люди club_test по замеру devops5 27.10.2026 06:29:59 UTC (только чтение), НЕ ПЕРЕМЕРЕНЫ: роли и членство — как были в тот день, а не сегодня (Cafe13KPG#788)",
  "роли_api": {
