@@ -63,12 +63,9 @@ Object.assign(SCREENS, {
       '<button type="button" class="listitem" data-go="teaReqs"><span class="grow"><b>' + esc(slovo('masters.tea.title')) + '</b>' +
         '<span class="small">' + esc(waitSub(TQ.pending, slovo('masters.tea.sub'))) + '</span></span>' +
         waitMark(TQ.pending) + svg(ICON.chev, 'chev') + '</button></div>' : '';
-    // #1152: «Сообщить о проблеме» — своей группой последней, у art_director и ops_director (без админа: сервер ему 403)
-    var prb = problemEntry();
-    // весть R9 после отправки замечания (рецепт problem.md): «Управление» — экран выхода, весть рисуется здесь
-    var fl = FLASH ? flash() : '';
-    if (!mayPeople()) return fl + money_ + art + tea + biz + prb;
-    return fl + '<div class="group"><span class="label">Кто в клубе</span>' +
+    // #1152: двери «Сообщить о проблеме» здесь нет — вход кнопкой «Доработка» в шапке каждого экрана (рецепт Д5)
+    if (!mayPeople()) return money_ + art + tea + biz;
+    return '<div class="group"><span class="label">Кто в клубе</span>' +
       '<button type="button" class="listitem" data-go="joinQueue"><span class="grow"><b>Заявки на доступ</b>' +
         '<span class="small">' + waitSub(wait, 'Кто просится в клуб') + '</span></span>' +
         waitMark(wait) + svg(ICON.chev, 'chev') + '</button>' +
@@ -77,7 +74,7 @@ Object.assign(SCREENS, {
       // шаг 31 (рецепт 31/clubStats, C0): статистика клуба — у главы и админа, тот же предикат, что у группы
       (mayClubStats() ? '<button type="button" class="listitem" data-go="clubStats"><span class="grow"><b>Статистика клуба</b></span>' +
         svg(ICON.chev, 'chev') + '</button>' : '') +
-    '</div>' + money_ + art + tea + biz + prb;
+    '</div>' + money_ + art + tea + biz;
   },
 
   // ── шаг 13 (Cafe13KPG#889): рецепт `_docs/recept/ekran/13-zayavka-v-partnyory.md` (cafe13-miniapp#257) ──
@@ -810,41 +807,58 @@ Object.assign(SCREENS, {
   },
 });
 
-/* ── #1152: «Сообщить о проблеме» (фича владельца Cafe13KPG#1152; экран по образцу
-   masterApply: текст + блок «Фото» шага 44) ── Снимок формы сервера (cafe13-api db6dbbd, рука api-chay-w1-e1, 29.11):
-   `POST /problems` по подписи initData, тело {text: 1..4000 после обрезки краёв, photo_ids?: [int] 0..3}, лишнее поле — 422.
-   Снимки — тем же `POST /photos`, что у masterApply; после отправки снимок уходит к замечанию (удалить нельзя, 409).
-   201 {id, created_at, photos}. Отказы: 403 — нет роли art_director|ops_director (admin ТОЖЕ 403), вход чужими глазами
-   (X-Act-As) или тестовый режим без человека (test_needs_person); 422 — текст, лишнее поле, photo_too_many; 409
-   photo_not_yours; 503 photos_off; 401 — нет подписи. Слова отказа печатаются как есть (denyText).
-   Право — ровно предикат сервера: роль art_director или ops_director, БЕЗ admin, и не в тестовом режиме (сервер
-   отказывает и X-Act-As, и X-Test-Mode без человека). Ручки «могу ли я» нет: решает /me (DATA.grants).
-   Рецепт — `_docs/recept/ekran/problem/problem.md` (designer2-63, miniapp#534), кадры R0–R10, отличия Д1–Д4.
-   ⚠ Экран вне WIRED: дверь на «Управлении» прячет closed('problem'), открывает её координатор, когда путь в бою. */
-var PRB = { text: '', err: '', busy: false };
+/* ── #1152: «Доработка» (фича владельца Cafe13KPG#1152 и его уточнение 29.11 в карточке; экран по образцу masterApply: текст +
+   блок «Фото» шага 44) ── Вход — кнопка R11 в шапке ЛЮБОГО экрана (barRight, js/21), а не дверь на «Управлении»
+   (R0 снят, Д5). Кнопка запоминает ключ экрана и его param: param — только для возврата (R13 и «назад»), на сервер
+   уходит один КЛЮЧ экрана — param бывает номером человека или карточки, а данные экрана наружу не уходят (граница 3).
+   Сервер — cafe13-api 38c5c28 (api#274, #1152б шаг 1): `POST /problems` по подписи, тело — ключи из
+   {text 1..4000 после обрезки краёв, photo_ids 0..3, screen, client_version}; `screen` — из закрытого списка ключей
+   SCREENS клиента на сервере, `client_version` — `^v[0-9]{1,6}$`; лишний ключ — 422. На шаге 1 оба поля сервером
+   НЕОБЯЗАТЕЛЬНЫ, клиент шлёт их ВСЕГДА (обязательными их сделает шаг 2). Роль и время сервер знает сам — их в теле нет.
+   201 {id, created_at, photos}. Отказы: 403 — нет роли art_director|ops_director (admin ТОЖЕ 403), X-Act-As, тестовый
+   режим без человека; 422 — текст, лишнее поле, экран не из списка, версия не по образцу, photo_too_many; 409
+   photo_not_yours; 503 photos_off. Слова отказа печатаются как есть (denyText).
+   Право — ровно предикат сервера: роль art_director или ops_director, БЕЗ admin, и не в тестовом режиме.
+   Рецепт — `_docs/recept/ekran/problem/problem.md` (miniapp#535, designer2-da), кадры R1–R14, отличия Д1–Д7.
+   ⚠ Экран вне WIRED: кнопку прячет closed('problem'), открывает её координатор, когда путь в бою. */
+var PRB = { text: '', err: '', busy: false, sent: false };
+var PRB_FROM = null;   // { s: ключ экрана, p: его param } — откуда нажата R11; null — формы нет (R14)
 var PRB_MAX = 4000;
 function mayProblem() { return LIVE && !TEST.on && (grant('art_director') || grant('ops_director')); }
-function problemEntry() {
-  if (!mayProblem() || closed('problem')) return '';
-  return '<div class="group"><span class="label">' + esc(slovo('problem.group')) + '</span>' +
-    '<button type="button" class="listitem" data-go="problem"><span class="grow"><b>' + esc(slovo('problem.door')) + '</b>' +
-    '<span class="small">' + esc(slovo('problem.doorNote')) + '</span></span>' + svg(ICON.chev, 'chev') + '</button></div>';
+// версия клиента для сервера — ТОЛЬКО `v` и число из начала VERSION («v249»), не вся строка (в ней название и дата)
+function clientVersion() { var m = /^v[0-9]{1,6}(?=\s|$)/.exec(VERSION); return m ? m[0] : ''; }
+// R11: видна по праву, не на экранах входа и не на самой форме; экран вне WIRED — кнопки нет
+function fixShown() { return mayProblem() && !bare() && current !== 'problem' && !closed('problem'); }
+function fixButton() {
+  if (!fixShown()) return '';
+  return '<button type="button" class="icon-btn" id="fix" data-action="fix" aria-label="' + esc(slovo('problem.fix')) + '">' +
+    svg(ICON.fix) + '</button>';
 }
+// нажатие R11: запомненное ЗАМЕНЯЕТСЯ (нажатие с другого экрана — другой адрес); форма с чистого листа
+function fixPress() {
+  if (!fixShown() || PRB.busy) return;
+  PRB_FROM = { s: current, p: param };
+  PRB = { text: '', err: '', busy: false, sent: false }; fotoDone('problem');
+  go('problem');
+}
+function prbBack() { if (PRB_FROM) go(PRB_FROM.s, PRB_FROM.p); else go(homeOf()); }
 function prbGrab() { if (document.getElementById('prb-text')) PRB.text = val('prb-text'); }
 function sendProblem() {
-  if (PRB.busy || fotoBusy('problem')) return;
+  if (PRB.busy || fotoBusy('problem') || !PRB_FROM) return;
   prbGrab();
   var text = PRB.text.trim();
   PRB.err = !text ? slovo('problem.empty') : text.length > PRB_MAX ? slovo('problem.tooLong', { max: PRB_MAX }) : '';
   if (PRB.err) { render(); return; }
   if (!LIVE) return;   // витрина: нажатие ничего не отправляет
   PRB.busy = true; render();
-  api('POST', '/problems', fotoBody('problem', { text: text })).then(function (r) {
+  // тело — из ключа экрана и номера версии, НЕ из разметки: ни param, ни текста экрана, ни роли (случай problem-chuzhoe)
+  api('POST', '/problems', fotoBody('problem', { text: text, screen: PRB_FROM.s, client_version: clientVersion() })).then(function (r) {
     PRB.busy = false;
     if (r.status === 201 && r.data && typeof r.data.id === 'number') {
-      PRB = { text: '', err: '', busy: false }; fotoDone('problem');
-      FLASH = { text: slovo('problem.sent'), note: slovo('problem.sentNote') };
-      go('manage'); return;
+      // весть R9 и R13 — на месте формы: FLASH рисуют не все экраны, а вернуться есть куда всегда
+      PRB = { text: '', err: '', busy: false, sent: true }; fotoDone('problem');
+      if (current === 'problem') render();
+      return;
     }
     PRB.err = denyText(r);
     // Д4 (рецепт problem.md): 409 photo_not_yours — черновик снимка уже не наш (убран за сутки или прикреплён): кадры
@@ -858,7 +872,15 @@ Object.assign(SCREENS, {
   problem: function () {
     if (LIVE && !mayProblem()) return '<div class="card quiet"><div class="col"><b>' + esc(slovo('problem.denyTitle')) + '</b>' +
       '<span class="small">' + esc(slovo('problem.denyNote')) + '</span></div></div>';
-    return '<div class="mf">' +
+    // R14: формы без экрана нет — screen уходит всегда, а прямой вход его не знает
+    if (!PRB_FROM) return '<div class="card quiet"><span class="small">' + esc(slovo('problem.noFrom')) + '</span></div>';
+    if (PRB.sent) return '<div class="card"><div class="col"><b>' + esc(slovo('problem.sent')) + '</b>' +
+        '<span class="small">' + esc(slovo('problem.sentNote')) + '</span></div></div>' +
+      '<button type="button" class="btn quiet" data-action="prb-back">' + esc(slovo('problem.back')) + '</button>';
+    // R12 (Д6): название — из статической TITLES, не из шапки (шапка бывает данными: имя мастера, название бизнеса)
+    var from = slovo('problem.from', { title: TITLES[PRB_FROM.s] || PRB_FROM.s, version: clientVersion() });
+    return '<span class="small">' + esc(from) + '</span>' +
+      '<div class="mf">' +
       '<div class="field"><label for="prb-text">' + esc(slovo('problem.text.label')) + '</label>' +
         '<textarea id="prb-text" rows="6" maxlength="' + PRB_MAX + '">' + esc(PRB.text) + '</textarea>' +
         '<span class="small">' + esc(slovo('problem.text.note')) + '</span></div>' +

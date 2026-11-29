@@ -334,7 +334,9 @@ var BACK = {
   eventEdit: function () { return { s: 'event', p: EDT.id }; },
   people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage',
   // отчёт по ивенту — назад на ту страницу статистики, откуда пришли (её период цел)
-  eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage', problem: 'manage', roleAccount: 'home', topupReq: 'topupQueue', memberRequests: 'home',
+  eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage',
+  // #1152 «Доработка»: назад — на экран, с которого нажата R11, с его param (param живёт только в клиенте)
+  problem: function () { return PRB_FROM ? { s: PRB_FROM.s, p: PRB_FROM.p } : homeOf(); }, roleAccount: 'home', topupReq: 'topupQueue', memberRequests: 'home',
   // шаг 42 (рецепт 42/sostav.md, «Что сборка обязана тронуть»)
   teaMasters: 'guest', teaMaster: 'teaMasters', teaBook: 'teaMaster', teaToMe: 'home', teaApply: 'home', teaHold: function () { return THF.again ? 'masterStats' : 'home'; }, teaReqs: 'manage', teaReq: 'teaReqs', teaBooks: 'masters', teaBookReq: 'teaBooks',
   teaJoin: function () { return typeof CAL !== 'undefined' && CAL.ret ? 'calendar' : 'events'; },
@@ -397,8 +399,10 @@ function barRight() {
   // typeof … 'number' — вторая линия, НЕДОСТИЖИМА, пока жив разбор fromMe: все три записи
   // DATA.member.balance берут число из fromMe, а он отвергает /me без конечного остатка
   // (мутация arhitector-47 на #123 это и показала: снятая проверка — батарея зелёная)
-  if (bare() || !DATA.member || typeof DATA.member.balance !== 'number') return '';
-  return '<button type="button" class="bal" id="bal" data-action="bal-toggle" aria-pressed="' + BAL.shown + '"' +
+  // #1152 R11 «Доработка» — ПЕРВОЙ, слева от пары баланс+кошелёк, и отдельно от неё: без баланса слот несёт одну R11
+  var fix = fixButton();
+  if (bare() || !DATA.member || typeof DATA.member.balance !== 'number') return fix;
+  return fix + '<button type="button" class="bal" id="bal" data-action="bal-toggle" aria-pressed="' + BAL.shown + '"' +
       ' aria-label="' + (BAL.shown ? 'Скрыть баланс' : 'Показать баланс') + '">' +
       (BAL.shown ? money(DATA.member.balance) + ' ฿' : '••• ฿') + '</button>' +
     '<button type="button" class="icon-btn" id="wallet" data-go="topup" aria-label="Пополнить счёт">' + svg(ICON.wallet) + '</button>';
@@ -458,7 +462,7 @@ function render() {
       // шаг 42 (рецепт 42/teaReq.md): заголовок согласования — имя мастера
       : current === 'teaReq' && typeof tqById === 'function' && tqById(param) ? tqById(param).card.name
       : TITLES[current] || 'Café XIII';
-    title.className = 'wordmark plain';
+    title.className = 'wordmark plain clamp2';   // Д7: две строки носителем усечения .clamp2
   }
   var right = document.getElementById('bar-right');
   if (right) right.innerHTML = barRight();
@@ -1292,6 +1296,8 @@ function doAction(a) {
     if (a === 'msf-minus' && MSF.extra > 0) { MSF.extra -= 1; render(); return; }
     if (a === 'ms-send') { sendMaster(); return; }
     if (a === 'prb-send') { sendProblem(); return; }
+    if (a === 'fix') { fixPress(); return; }
+    if (a === 'prb-back') { prbBack(); return; }
     if (a === 'ms-yes' && mayMasters()) { decideMaster(Number(arg), 'approved'); return; }
     // форму отказа видит и витрина (опись снимет её состояние); отправка вне Telegram не уходит — decideMaster
     if (a === 'ms-ask' && (mayMasters() || !LIVE) && !MR.busy) { MR.ask = Number(arg); MR.note = ''; MR.qErr = ''; render(); return; }

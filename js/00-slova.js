@@ -428,24 +428,25 @@ var SLOVA = {
     'barCard.part.recipe': 'Карточка создана выключенной, но рецепт {lang} не сохранился — он остался в поле.',
     'barCard.part.review': 'Карточка создана выключенной, но на утверждение не ушла.',
     'barCard.part.active': 'Карточка создана выключенной, но в меню не поставлена.',
-    // #1152, «Сообщить о проблеме» — рецепт `_docs/recept/ekran/problem/problem.md` (слова дизайнера, кадры R0–R10)
-    'problem.group': 'Команде',
-    'problem.door': 'Сообщить о проблеме',
-    'problem.doorNote': 'Текст и до трёх снимков экрана',
-    'problem.title': 'Сообщить о проблеме',
-    'problem.text.label': 'Что не так',
-    'problem.text.note': 'Где были, что нажали, что увидели и чего ждали.',
+    // #1152, «Доработка» — рецепт `_docs/recept/ekran/problem/problem.md` (miniapp#535: кадры R1–R14, R0 снят — Д5)
+    'problem.fix': 'Доработка',
+    'problem.title': 'Доработка',
+    'problem.from': 'Экран «{title}» · {version}',
+    'problem.text.label': 'Что доработать',
+    'problem.text.note': 'Что нажали, что увидели и чего ждали.',
     'problem.shotNote': 'До трёх снимков экрана.',
     'problem.shot': 'Добавить снимок экрана',
     'problem.send': 'Отправить',
     'problem.sending': 'Отправляем…',
-    'problem.empty': 'Напишите, что не так.',
+    'problem.empty': 'Напишите, что доработать.',
     'problem.tooLong': 'Не длиннее {max} знаков.',
     'problem.sent': 'Замечание отправлено',
     'problem.sentNote': 'Команда возьмёт его в работу.',
-    'problem.who': 'Команда получит текст, снимки и время. Имя и роль остаются в клубе.',
+    'problem.back': 'Вернуться к экрану',
+    'problem.who': 'Команда получит текст, снимки, экран и версию. Имя и роль остаются в клубе.',
     'problem.denyTitle': 'Сюда нельзя',
-    'problem.denyNote': 'Сообщить о проблеме могут арт-директор и операционный директор.'
+    'problem.denyNote': 'Доработку предлагают арт-директор и операционный директор.',
+    'problem.noFrom': 'Откройте доработку кнопкой в шапке нужного экрана.'
   }
 };
 function slovo(key, vars) {

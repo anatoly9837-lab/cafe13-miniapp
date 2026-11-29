@@ -2088,11 +2088,11 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
         // кадр E46е (#882): ровно одна группа «Бизнесы»; прав главы, пополнений и мастеров у него нет.
         // Шаг 13 (рецепт `_docs/recept/ekran/13/manage.md`, R3): в той же группе под «Бизнесами клуба» — «Заявки в партнёры»
         // №125 (cafe13-api#250): над «Бизнесами» — «Мастера» → «Карточки чайных мастеров» (очередь карточек у ОД)
-        // #1152 дверь (miniapp#537, problem в WIRED): под «Бизнесами» — «Команде» → «Сообщить о проблеме» (право mayProblem у ОД)
+        // #1152: группа «Команде» → «Сообщить о проблеме» (дверь R0, #537) снята кнопкой R11 в шапке (рецепт #535, Д5, miniapp#536):
+        // вход в «Доработку» у ОД — кнопка #fix (случай problem-dver-ops), а не строка «Управления»
         if (JSON.stringify(g) !== JSON.stringify([{ label: 'Мастера', items: ['Карточки чайных мастеров'] },
-                                                  { label: 'Бизнесы', items: ['Бизнесы клуба', 'Заявки в партнёры'] },
-                                                  { label: 'Команде', items: ['Сообщить о проблеме'] }]))
-          bad.push(`${n}: на «Управлении» у операционного директора ${JSON.stringify(g)}, ждали «Мастера» → «Карточки чайных мастеров», «Бизнесы» → «Бизнесы клуба», «Заявки в партнёры» и «Команде» → «Сообщить о проблеме» (кадр E46е, рецепт 13/manage, №125, дверь #1152)`);
+                                                  { label: 'Бизнесы', items: ['Бизнесы клуба', 'Заявки в партнёры'] }]))
+          bad.push(`${n}: на «Управлении» у операционного директора ${JSON.stringify(g)}, ждали «Мастера» → «Карточки чайных мастеров» и «Бизнесы» → «Бизнесы клуба», «Заявки в партнёры» (кадр E46е, рецепт 13/manage, №125; R0 снята, #1152)`);
         if ((await s.view()).includes('Сюда нельзя')) bad.push(`${n}: «Управление» отказало операционному директору`);
         await s.p.screenshot({ path: `${OUT}/live-${n}.png` });
       }
@@ -16230,10 +16230,11 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     }
     await s.ctx.close();
   }
-  // ── #1152 «Сообщить о проблеме» (рецепт `_docs/recept/ekran/problem/problem.md`, miniapp#534; сервер cafe13-api
-  // f22d129 app/routers/problems.py) ── Экран вне WIRED: случаи открывают его в странице (WIRED.problem = 1) — так, как
-  // откроет координатор после боя; что БЕЗ этого двери нет, судит problem-dver-art первым шагом.
-  // Право — ровно author_role сервера: art_director | ops_director; admin и вход чужими глазами — нет (сервер 403 обоим).
+  // ── #1152 «Доработка» (рецепт `_docs/recept/ekran/problem/problem.md`, miniapp#535; сервер cafe13-api 38c5c28
+  // app/routers/problems.py, api#274) ── Вход — кнопка R11 `#fix` в шапке любого экрана. Экран вне WIRED: случаи
+  // открывают его в странице (WIRED.problem = 1) — так, как откроет координатор после боя; что БЕЗ этого кнопки нет,
+  // судит problem-dver-art первым шагом. Право — ровно author_role сервера: art_director | ops_director; admin, тестовый
+  // режим и вход чужими глазами — нет (сервер 403). Тело — ключи ровно {text, photo_ids, screen, client_version}.
   const PRB_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const prbMe = roles => { const p = clone(OWNER); p.roles = roles.map(role => ({ role, direction_id: null })); return p; };
   // o.problems — ответ на POST /problems (функция тела → ответ, или Promise); o.posts — тела, ушедшие на /problems;
@@ -16253,10 +16254,19 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   const prbOpen = async (me, o, wire = true) => {
     const s = await open(true, true, json(200, me), null, null, null, prbApi(o));
     await s.p.waitForTimeout(250);
-    if (wire) await s.p.evaluate(() => { WIRED.problem = 1; });
+    if (wire) await s.p.evaluate(() => { WIRED.problem = 1; render(); });
     return s;
   };
-  const prbDoor = s => s.p.evaluate(() => { go('manage'); const b = document.querySelector('#view [data-go="problem"]'); return b ? b.textContent : null; });
+  // R11 на экране scr (с param p): aria-label кнопки и первая ли она в правом слоте; null — кнопки нет
+  const prbFix = (s, scr = 'home', p = null) => s.p.evaluate(([a, b]) => {
+    go(a, b); const f = document.querySelector('#bar #bar-right #fix');
+    return f ? { label: f.getAttribute('aria-label'), first: f === document.getElementById('bar-right').firstElementChild } : null;
+  }, [scr, p]);
+  // войти в форму кнопкой R11 с экрана scr; без кнопки — обрыв случая (ПРОВЕРКА НЕ ВЫПОЛНЕНА), а не ложная зелень
+  const prbEnter = async (s, scr = 'home', p = null) => {
+    if (!(await prbFix(s, scr, p))) throw new Error(`нет кнопки «Доработка» #fix на «${scr}»`);
+    await s.p.click('#bar #fix'); await s.p.waitForTimeout(150);
+  };
   const prbShots = async (s, k) => {
     for (let i = 0; i < k; i++) {
       await s.p.setInputFiles('#foto-file-problem', { name: 'shot' + i + '.png', mimeType: 'image/png', buffer: PRB_PNG }, { timeout: 60000 });
@@ -16266,84 +16276,117 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   };
   const prbView = s => s.p.evaluate(() => {
     const v = document.getElementById('view'), t = document.getElementById('prb-text'), d = v.querySelector('.deny .verbatim, .deny span');
-    return { cur: current, text: v.textContent, field: t ? t.value : null, deny: d ? d.textContent : null,
+    return { cur: current, param, text: v.textContent, field: t ? t.value : null, deny: d ? d.textContent : null,
              frames: v.querySelectorAll('.album-frame').length, first: v.querySelectorAll('[data-action^="foto-first:problem"]').length,
+             back: !!v.querySelector('[data-action="prb-back"]'), fix: !!document.querySelector('#bar #fix'),
              btn: (b => b ? { t: b.textContent, off: b.disabled } : null)(v.querySelector('[data-action="prb-send"]')) };
   });
-  // problem-dver-art: у арт-директора строки R0 нет, пока экран вне WIRED (closed); с WIRED — есть и ведёт на problem
+  // тело POST: ключи по алфавиту и разобранное; ждём ровно четыре ключа рецепта
+  const prbBody = raw => { let b = null; try { b = JSON.parse(raw); } catch (e) { /* не JSON — ниже ключей нет */ } return { b, keys: b && typeof b === 'object' ? Object.keys(b).sort().join(',') : '' }; };
+  const PRB_KEYS = 'client_version,photo_ids,screen,text';
+  const prbVer = s => s.p.evaluate(() => VERSION);
+  // problem-dver-art: у арт-директора R11 нет, пока экран вне WIRED (closed); с WIRED — есть ПЕРВОЙ в правом слоте на
+  // вкладочном экране, на экране с param и без баланса; ведёт на форму с R12 этого экрана; строки R0 на «Управлении» нет;
+  // заголовок шапки рядом с R11 не заходит под кнопки (Д7)
   if (part(2)) try {
     const n = 'problem-dver-art', o = {};
     const s = await prbOpen(prbMe(['art_director']), o, false);
     await s.p.evaluate(() => { delete WIRED.problem; });   // problem в WIRED с Cafe13KPG#1152 — охрану closed() судим снятием в странице
-    if (await prbDoor(s) !== null) bad.push(`${n}: дверь «Сообщить о проблеме» есть, пока problem вне WIRED — ведёт в «ещё не подключено»`);
+    if (await prbFix(s, 'home') !== null) bad.push(`${n}: кнопка «Доработка» есть, пока problem вне WIRED — ведёт в «ещё не подключено»`);
     await s.p.evaluate(() => { WIRED.problem = 1; });
-    const d = await prbDoor(s);
-    if (d === null) bad.push(`${n}: у art_director на «Управлении» нет двери [data-go="problem"]`);
-    else {
-      if (!d.includes('Сообщить о проблеме') || !d.includes('Текст и до трёх снимков экрана')) bad.push(`${n}: дверь со словами «${d}», ждали R0`);
-      await s.p.click('#view [data-go="problem"]'); await s.p.waitForTimeout(200);
-      const v = await prbView(s);
-      if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: дверь открыла «${v.cur}» без поля #prb-text`);
+    for (const [scr, p] of [['home', null], ['roleAccount', 'art_director']]) {
+      const f = await prbFix(s, scr, p);
+      if (!f) { bad.push(`${n}: у art_director на «${scr}» нет кнопки «Доработка» #fix`); continue; }
+      if (f.label !== 'Доработка') bad.push(`${n}: у кнопки на «${scr}» aria-label «${f.label}», ждали «Доработка»`);
+      if (!f.first) bad.push(`${n}: на «${scr}» кнопка «Доработка» не первая в правом слоте шапки`);
     }
+    await s.p.evaluate(() => { DATA.member.balance = undefined; });
+    const nb = await prbFix(s, 'events');
+    if (!nb) bad.push(`${n}: без баланса в шапке нет кнопки «Доработка» — она гаснет вместе с балансом`);
+    await s.p.evaluate(() => { DATA.member.balance = 0; });
+    const r0 = await s.p.evaluate(() => { go('manage'); return !!document.querySelector('#view [data-go="problem"]') || document.getElementById('view').textContent.includes('Сообщить о проблеме'); });
+    if (r0) bad.push(`${n}: на «Управлении» осталась дверь R0 «Сообщить о проблеме» (Д5: снята)`);
+    // Д7: длинный заголовок рядом с тремя кнопками — не под кнопками, кнопки не вытолкнуты за край окна, не выше двух строк
+    const ov = await s.p.evaluate(() => {
+      go('topupQueue'); const e = document.getElementById('title'), t = e.getBoundingClientRect(), r = document.getElementById('bar-right').getBoundingClientRect();
+      return { tr: t.right, rl: r.left, rr: r.right, w: window.innerWidth, h: t.height, lh: parseFloat(getComputedStyle(e).lineHeight) || 0, cls: e.className, n: document.querySelectorAll('#bar-right > *').length };
+    });
+    if (ov.n < 3) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — в правом слоте шапки ${ov.n} узла, ждали «Доработку», баланс и кошелёк`);
+    if (!ov.cls.includes('plain')) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — на «topupQueue» заголовок не .plain`);
+    if (ov.tr > ov.rl + 0.5 || ov.rr > ov.w + 0.5) bad.push(`${n}: заголовок «Заявки на пополнение» теснит кнопки шапки (заголовок до ${ov.tr.toFixed(1)}, кнопки ${ov.rl.toFixed(1)}–${ov.rr.toFixed(1)}, окно ${ov.w}; Д7)`);
+    if (!ov.lh || ov.h > 2 * ov.lh + 1) bad.push(`${n}: заголовок шапки выше двух строк (${ov.h.toFixed(1)} при строке ${ov.lh}; Д7)`);
+    await prbEnter(s, 'roleAccount', 'art_director');
+    const v = await prbView(s), ver = (await prbVer(s)).split(' ')[0];
+    if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: кнопка открыла «${v.cur}» без поля #prb-text`);
+    if (!v.text.includes(`Экран «Счёт роли» · ${ver}`)) bad.push(`${n}: нет R12 «Экран «Счёт роли» · ${ver}»`);
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
-  // problem-dver-boj: дверь открыта КОДОМ (WIRED в js/02, Cafe13KPG#1152), без подмены в странице: art_director и
-  // ops_director видят R0 и входят в форму; роли без mayProblem (член клуба, admin, куратор) двери не видят. Отправки нет
+  // problem-dver-boj: дверь открыта КОДОМ (WIRED в js/02, Cafe13KPG#1152), без подмены в странице: у art_director и
+  // ops_director в шапке кнопка R11 «Доработка» ведёт в форму; роли без mayProblem (член клуба, admin, куратор) кнопки не видят. Отправки нет
   if (part(1)) try {
     const n = 'problem-dver-boj';
     for (const r of ['art_director', 'ops_director']) {
       const s = await prbOpen(prbMe([r]), {}, false);
       if (await s.p.evaluate(() => WIRED.problem) !== 1) bad.push(`${n}: в коде нет problem в WIRED (${r})`);
-      const d = await prbDoor(s);
-      if (d === null || !d.includes('Сообщить о проблеме')) bad.push(`${n}: у ${r} на «Управлении» нет двери «Сообщить о проблеме» без подмены WIRED (${d})`);
+      const f = await prbFix(s, 'home');
+      if (!f || f.label !== 'Доработка') bad.push(`${n}: у ${r} в шапке нет кнопки «Доработка» без подмены WIRED (${JSON.stringify(f)})`);
       else {
-        await s.p.click('#view [data-go="problem"]'); await s.p.waitForTimeout(200);
+        await s.p.click('#bar #fix'); await s.p.waitForTimeout(200);
         const v = await prbView(s);
-        if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: у ${r} дверь открыла «${v.cur}» без поля #prb-text`);
+        if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: у ${r} кнопка открыла «${v.cur}» без поля #prb-text`);
       }
       await s.ctx.close();
     }
     for (const [who, me] of [['член клуба', prbMe([])], ['admin', prbMe(['admin'])], ['куратор', prbMe(['curator'])]]) {
       const s = await prbOpen(me, {}, false);
-      if (await prbDoor(s) !== null) bad.push(`${n}: у «${who}» (без mayProblem) на «Управлении» есть дверь «Сообщить о проблеме»`);
+      if (await prbFix(s, 'home') !== null) bad.push(`${n}: у «${who}» (без mayProblem) в шапке есть кнопка «Доработка»`);
       await s.ctx.close();
     }
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   if (part(1)) try {
     const n = 'problem-dver-ops', o = {};
     const s = await prbOpen(prbMe(['ops_director']), o);
-    const d = await prbDoor(s);
-    if (d === null || !d.includes('Сообщить о проблеме')) bad.push(`${n}: у ops_director на «Управлении» нет двери «Сообщить о проблеме» (${d})`);
+    const f = await prbFix(s, 'manage');
+    if (!f || f.label !== 'Доработка') bad.push(`${n}: у ops_director на «Управлении» нет кнопки «Доработка» (${JSON.stringify(f)})`);
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
-  // problem-dver-net: admin (владелец: head+admin) и мастер без ролей — двери нет, прямой вход — R10 без формы;
-  // арт-директор чужими глазами (TEST.as) — двери нет (сервер: «замечание чужими глазами не отправляется»)
+  // problem-dver-net: admin (владелец: head+admin) и мастер без ролей — кнопки нет, прямой вход — R10 без формы;
+  // у арт-директора кнопки нет на экране входа (BARE), на самой форме, в тестовом режиме и чужими глазами, и вне Telegram
   if (part(2)) try {
     const n = 'problem-dver-net';
     for (const [who, me] of [['admin', prbMe(['admin'])], ['владелец', OWNER], ['мастер', prbMe([])]]) {
       const s = await prbOpen(me, {});
-      if (await prbDoor(s) !== null) bad.push(`${n}: у «${who}» на «Управлении» есть дверь «Сообщить о проблеме» — сервер ему 403`);
+      if (await prbFix(s, 'home') !== null) bad.push(`${n}: у «${who}» в шапке есть кнопка «Доработка» — сервер ему 403`);
       await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
       const v = await prbView(s);
       if (v.field !== null || !v.text.includes('Сюда нельзя')) bad.push(`${n}: «${who}» прямым входом видит форму (поле ${v.field !== null}), ждали R10`);
       await s.ctx.close();
     }
     const s = await prbOpen(prbMe(['art_director']), {});
-    if (await prbDoor(s) === null) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — у art_director двери нет и без чужих глаз`);
-    await s.p.evaluate(() => { TEST.on = true; TEST.as = { id: 2, name: '[член клуба]', what: 'член клуба' }; });
-    if (await prbDoor(s) !== null) bad.push(`${n}: чужими глазами (TEST.as) дверь «Сообщить о проблеме» есть — сервер 403`);
+    if (await prbFix(s, 'home') === null) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — у art_director кнопки нет и без ограничений`);
+    if (await prbFix(s, 'joinAbout') !== null) bad.push(`${n}: кнопка «Доработка» на экране входа joinAbout (BARE)`);
+    await prbEnter(s, 'home');
+    if ((await prbView(s)).fix) bad.push(`${n}: кнопка «Доработка» есть на самой форме problem`);
+    await s.p.evaluate(() => { TEST.on = true; });
+    if (await prbFix(s, 'home') !== null) bad.push(`${n}: в тестовом режиме (TEST.on) кнопка «Доработка» есть — сервер 403`);
+    await s.p.evaluate(() => { TEST.as = { id: 2, name: '[член клуба]', what: 'член клуба' }; });
+    if (await prbFix(s, 'home') !== null) bad.push(`${n}: чужими глазами (TEST.as) кнопка «Доработка» есть — сервер 403`);
     await s.ctx.close();
+    const d = await open(false, false, json(200, prbMe(['art_director'])), null, null, null, prbApi({}));
+    await d.p.evaluate(() => { WIRED.problem = 1; }); 
+    if (await prbFix(d, 'home') !== null) bad.push(`${n}: вне Telegram кнопка «Доработка» есть (mayProblem — только LIVE)`);
+    await d.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-pustoj: пробелы → R5, длиннее 4000 мимо maxlength → R6; запроса нет. Вне Telegram нажатие не отправляет
   if (part(1)) try {
     const n = 'problem-pustoj', o = { problems: () => json(201, { id: 1, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
     const s = await prbOpen(prbMe(['art_director']), o);
-    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    await prbEnter(s, 'home');
     await s.p.fill('#prb-text', '   \n  ');
     await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(150);
     let v = await prbView(s);
-    if (!v.text.includes('Напишите, что не так.')) bad.push(`${n}: пустое замечание без R5 «Напишите, что не так.»`);
+    if (!v.text.includes('Напишите, что доработать.')) bad.push(`${n}: пустое замечание без R5 «Напишите, что доработать.»`);
     if ((await s.p.getAttribute('#prb-text', 'maxlength')) !== '4000') bad.push(`${n}: у поля нет maxlength 4000`);
     await s.p.evaluate(() => { document.getElementById('prb-text').value = 'ж'.repeat(4001); });
     await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(150);
@@ -16351,23 +16394,25 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (!v.text.includes('Не длиннее 4000 знаков.')) bad.push(`${n}: 4001 знак без R6 «Не длиннее 4000 знаков.»`);
     if ((o.posts || []).length) bad.push(`${n}: POST /problems ушёл с пустым или длинным текстом (${o.posts.length})`);
     await s.ctx.close();
+    // вне Telegram кнопки нет (судит problem-dver-net); форма рисуется для описи — экран задаётся руками
     const d = await open(false, false, json(200, OWNER), null, null, null, prbApi(o));
-    await d.p.evaluate(() => go('problem')); await d.p.waitForTimeout(100);
-    if (!(await d.p.$('#prb-text'))) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — вне Telegram экран problem без поля (опись его не снимет)`);
+    await d.p.evaluate(() => { PRB_FROM = { s: 'home', p: null }; go('problem'); }); await d.p.waitForTimeout(100);
+    if (!(await d.p.$('#prb-text'))) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — вне Telegram экран problem без поля`);
     else {
       await d.p.fill('#prb-text', 'Витрина'); await d.p.click('#view [data-action="prb-send"]'); await d.p.waitForTimeout(150);
       if (d.calls.some(c => c.url.endsWith('/problems')) || (o.posts || []).length) bad.push(`${n}: вне Telegram нажатие отправило POST /problems`);
     }
     await d.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
-  // problem-otpravka: текст с краями и два снимка → тело ровно {text обрезанный, photo_ids [a,b]}; пока ждём — «Отправляем…»,
-  // кнопка погашена, второе нажатие запроса не шлёт; 201 → «Управление» с вестью R9
+  // problem-otpravka: с экрана с param, текст с краями и два снимка → ключи тела ровно четыре: text обрезанный,
+  // photo_ids [a,b], screen — ключ экрана нажатия, client_version — `v`+число; пока ждём — «Отправляем…», кнопка погашена,
+  // второе нажатие запроса не шлёт; 201 → R9 и R13 на месте формы, R13 — на тот экран с прежним param
   if (part(2)) try {
     const n = 'problem-otpravka';
     let let_go; const gate = new Promise(r => { let_go = r; });
     const o = { problems: () => gate.then(() => json(201, { id: 7, created_at: '2026-11-29T12:00:00+00:00', photos: 2 })) };
     const s = await prbOpen(prbMe(['ops_director']), o);
-    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    await prbEnter(s, 'roleAccount', 'art_director');
     await s.p.fill('#prb-text', '  Кнопка «Оплатить» не жмётся  ');
     const ids = await prbShots(s, 2);
     if (JSON.stringify(ids) !== '[501,502]') bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — снимки не загрузились (${JSON.stringify(ids)})`);
@@ -16377,14 +16422,84 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.p.evaluate(() => sendProblem()); await s.p.waitForTimeout(100);
     if ((o.posts || []).length !== 1) bad.push(`${n}: POST /problems ушёл ${(o.posts || []).length} раз, ждали 1 — второе нажатие при висящем ответе`);
     let_go(); await s.p.waitForTimeout(300);
-    if ((o.posts || [])[0] !== JSON.stringify({ text: 'Кнопка «Оплатить» не жмётся', photo_ids: [501, 502] }))
-      bad.push(`${n}: тело ${(o.posts || [])[0]}, ждали {"text":"Кнопка «Оплатить» не жмётся","photo_ids":[501,502]}`);
+    const { b, keys } = prbBody((o.posts || [])[0]), ver = (await prbVer(s)).split(' ')[0];
+    if (keys !== PRB_KEYS) bad.push(`${n}: ключи тела «${keys}», ждали ровно «${PRB_KEYS}»`);
+    else {
+      if (b.text !== 'Кнопка «Оплатить» не жмётся') bad.push(`${n}: text «${b.text}», ждали обрезанный край`);
+      if (JSON.stringify(b.photo_ids) !== '[501,502]') bad.push(`${n}: photo_ids ${JSON.stringify(b.photo_ids)}, ждали [501,502]`);
+      if (b.screen !== 'roleAccount') bad.push(`${n}: screen «${b.screen}», ждали ключ экрана нажатия «roleAccount»`);
+      if (b.client_version !== ver || !/^v[0-9]{1,6}$/.test(b.client_version)) bad.push(`${n}: client_version «${b.client_version}», ждали «${ver}» (^v[0-9]{1,6}$)`);
+    }
     const v = await prbView(s);
-    if (v.cur !== 'manage' || !v.text.includes('Замечание отправлено') || !v.text.includes('Команда возьмёт его в работу.'))
-      bad.push(`${n}: после 201 экран «${v.cur}» без вести R9`);
+    if (v.cur !== 'problem' || !v.text.includes('Замечание отправлено') || !v.text.includes('Команда возьмёт его в работу.') || !v.back)
+      bad.push(`${n}: после 201 на «${v.cur}» нет вести R9 с R13 «Вернуться к экрану» на месте формы`);
     const left = await s.p.evaluate(() => ({ t: PRB.text, f: !!FOTO.problem }));
     if (left.t !== '' || left.f) bad.push(`${n}: после 201 форма не очищена (${JSON.stringify(left)})`);
+    if (v.back) {
+      await s.p.click('#view [data-action="prb-back"]'); await s.p.waitForTimeout(150);
+      const r = await prbView(s);
+      if (r.cur !== 'roleAccount' || r.param !== 'art_director') bad.push(`${n}: R13 вернула на «${r.cur}» с param ${JSON.stringify(r.param)}, ждали «roleAccount» с "art_director"`);
+    }
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+    await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-vtoroe: R11 на экране A, «назад» — на A; R11 на экране B → R12 и screen — B (запомненное заменяется)
+  if (part(1)) try {
+    const n = 'problem-vtoroe', o = { problems: () => json(201, { id: 9, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
+    const s = await prbOpen(prbMe(['art_director']), o);
+    await prbEnter(s, 'events');
+    // черновик первого входа: текст и кадр; кадр зовёт prbGrab — текст ложится в PRB, а не только в поле
+    await s.p.fill('#prb-text', 'Черновик первого входа');
+    if ((await prbShots(s, 1)).length !== 1) throw new Error('кадр первого входа не встал');
+    await s.p.evaluate(() => goBack()); await s.p.waitForTimeout(150);
+    const a = await prbView(s);
+    if (a.cur !== 'events') bad.push(`${n}: «назад» с формы увёл на «${a.cur}», ждали «events» — экран нажатия`);
+    await prbEnter(s, 'roleAccount', 'club');
+    const v = await prbView(s);
+    if (!v.text.includes('Экран «Счёт роли»')) bad.push(`${n}: после второго нажатия R12 не про «Счёт роли»`);
+    if (v.field !== '') bad.push(`${n}: второй вход — в поле «${v.field}», ждали пустое (форма с чистого листа)`);
+    if (v.frames !== 0) bad.push(`${n}: второй вход — кадров ${v.frames}, ждали 0 (снимки первого входа остались)`);
+    await s.p.fill('#prb-text', 'Второй экран');
+    await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
+    const { b } = prbBody((o.posts || [])[0]);
+    if (!b || b.screen !== 'roleAccount') bad.push(`${n}: screen «${b && b.screen}» после второго нажатия, ждали «roleAccount»`);
+    await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-chuzhoe — ОТРИЦАТЕЛЬНЫЙ КОНТРОЛЬ: на экране подложены метки (имя, число счёта, номер) в разметке, в шапке и
+  // в param → ни одной метки в теле; ключей ровно четыре, роли в теле нет, client_version — не вся строка VERSION
+  if (part(2)) try {
+    const n = 'problem-chuzhoe', o = { problems: () => json(201, { id: 10, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
+    const MARK = ['Метка Меткина', '864205173', '73519.42'];
+    const s = await prbOpen(prbMe(['art_director']), o);
+    await s.p.evaluate(([nm, num, sum]) => {
+      go('event', Number(num));
+      document.getElementById('view').insertAdjacentHTML('afterbegin', '<div class="card"><b>' + nm + '</b> ' + num + ' · ' + sum + ' ฿</div>');
+      document.getElementById('title').textContent = nm + ' ' + sum;
+    }, MARK);
+    if (!(await s.p.$('#bar #fix'))) throw new Error('нет кнопки «Доработка» #fix на «event»');
+    await s.p.click('#bar #fix'); await s.p.waitForTimeout(150);
+    await s.p.fill('#prb-text', 'Цифры не сходятся');
+    await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
+    const raw = (o.posts || [])[0] || '', { b, keys } = prbBody(raw), ver = await prbVer(s);
+    if (!raw) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — POST /problems не ушёл`);
+    else {
+      if (keys !== PRB_KEYS) bad.push(`${n}: ключи тела «${keys}», ждали ровно «${PRB_KEYS}»`);
+      for (const m of MARK) if (raw.includes(m)) bad.push(`${n}: в теле метка с экрана «${m}» — данные экрана ушли наружу`);
+      if (/art_director|ops_director/.test(raw)) bad.push(`${n}: в теле роль — роль наружу не уходит`);
+      if (b && b.screen !== 'event') bad.push(`${n}: screen «${b.screen}», ждали голый ключ «event»`);
+      if (b && (b.client_version === ver || raw.includes(ver))) bad.push(`${n}: client_version — вся строка VERSION «${ver}», ждали только «v»+число`);
+    }
+    await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-bez-ekrana: go('problem') без R11 → R14 вместо формы; prb-send мимо кнопки запроса не шлёт
+  if (part(1)) try {
+    const n = 'problem-bez-ekrana', o = { problems: () => json(201, { id: 11, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
+    const s = await prbOpen(prbMe(['art_director']), o);
+    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    const v = await prbView(s);
+    if (v.field !== null || !v.text.includes('Откройте доработку кнопкой в шапке нужного экрана.')) bad.push(`${n}: прямой вход без R11 — поле ${v.field !== null}, ждали R14 без формы`);
+    await s.p.evaluate(() => { PRB.text = 'Без экрана'; doAction('prb-send'); }); await s.p.waitForTimeout(150);
+    if ((o.posts || []).length) bad.push(`${n}: POST /problems ушёл без экрана (${o.posts.length})`);
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-gruzitsya: пока снимок грузится, кнопки «Отправить» нет (на её месте погашенная «Загружаем фото…»), а действие
@@ -16394,7 +16509,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     const n = 'problem-gruzitsya';
     let up_go; const o = { upGate: new Promise(r => { up_go = r; }), problems: () => json(201, { id: 8, created_at: '2026-11-29T12:00:00+00:00', photos: 1 }) };
     const s = await prbOpen(prbMe(['art_director']), o);
-    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    await prbEnter(s, 'home');
     await s.p.fill('#prb-text', 'Снимок ещё грузится');
     await prbShots(s, 1);
     const busy = await s.p.evaluate(() => fotoBusy('problem'));
@@ -16409,31 +16524,36 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (!v.btn || v.btn.off) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — снимок дошёл, а кнопки «Отправить» нет (${JSON.stringify(v.btn)})`);
     else {
       await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
-      if ((o.posts || []).length !== 1 || o.posts[0] !== JSON.stringify({ text: 'Снимок ещё грузится', photo_ids: [501] }))
+      const { b } = prbBody((o.posts || [])[0]);
+      if ((o.posts || []).length !== 1 || !b || b.text !== 'Снимок ещё грузится' || JSON.stringify(b.photo_ids) !== '[501]')
         bad.push(`${n}: после загрузки ушло ${JSON.stringify(o.posts || [])}, ждали одно тело со снимком 501`);
     }
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
-  // problem-otkaz: 403 — слово сервера .verbatim, экран и набранный текст целы
+  // problem-otkaz: 403 — слово сервера .verbatim; 422 (разбор формы сервера, detail — список) — отказ кодом; экран и
+  // набранный текст целы в обоих
   if (part(1)) try {
     const n = 'problem-otkaz', said = 'сообщить о проблеме может тот, кто отвечает за мероприятия или за все направления';
-    const o = { problems: () => json(403, { detail: said }) };
-    const s = await prbOpen(prbMe(['art_director']), o);
-    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
-    await s.p.fill('#prb-text', 'Не грузится афиша');
-    await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
-    const v = await prbView(s);
-    if (v.cur !== 'problem') bad.push(`${n}: после 403 ушли на «${v.cur}»`);
-    if (!v.deny || !v.deny.toLowerCase().includes(said.slice(0, 30))) bad.push(`${n}: слова сервера нет в отказе (${v.deny})`);
-    if (!(await s.p.$('#view .deny .verbatim'))) bad.push(`${n}: отказ не .verbatim`);
-    if (v.field !== 'Не грузится афиша') bad.push(`${n}: набранный текст потерян: «${v.field}»`);
-    await s.ctx.close();
+    for (const [code, body, want] of [[403, { detail: said }, said.slice(0, 30)],
+                                      [422, { detail: [{ type: 'value_error', loc: ['body', 'screen'], msg: 'Value error, экран не из списка экранов клиента' }] }, 'код 422']]) {
+      const o = { problems: () => json(code, body) };
+      const s = await prbOpen(prbMe(['art_director']), o);
+      await prbEnter(s, 'home');
+      await s.p.fill('#prb-text', 'Не грузится афиша');
+      await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
+      const v = await prbView(s);
+      if (v.cur !== 'problem') bad.push(`${n}: после ${code} ушли на «${v.cur}»`);
+      if (!v.deny || !v.deny.toLowerCase().includes(want)) bad.push(`${n}: ${code} — в отказе нет «${want}» (${v.deny})`);
+      if (!(await s.p.$('#view .deny .verbatim'))) bad.push(`${n}: ${code} — отказ не .verbatim`);
+      if (v.field !== 'Не грузится афиша') bad.push(`${n}: ${code} — набранный текст потерян: «${v.field}»`);
+      await s.ctx.close();
+    }
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-snimki: R3 вместо foto.note, у кадров нет «Сделать первым»
   if (part(2)) try {
     const n = 'problem-snimki', o = {};
     const s = await prbOpen(prbMe(['art_director']), o);
-    await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+    await prbEnter(s, 'home');
     const ids = await prbShots(s, 2);
     const v = await prbView(s), note = await s.p.evaluate(() => slovo('foto.note'));
     if (ids.length !== 2 || v.frames !== 2) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — кадров ${v.frames}, снимков ${JSON.stringify(ids)}, ждали 2`);
@@ -16448,7 +16568,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     for (const [code, gone] of [['photo_not_yours', true], ['photo_too_many', false]]) {
       const o = { problems: () => json(409, { detail: 'снимок ' + code, code }) };
       const s = await prbOpen(prbMe(['art_director']), o);
-      await s.p.evaluate(() => go('problem')); await s.p.waitForTimeout(100);
+      await prbEnter(s, 'home');
       await s.p.fill('#prb-text', 'Снимок пропал');
       const ids = await prbShots(s, 1);
       if (ids.length !== 1) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — снимок не загрузился (${code})`);
