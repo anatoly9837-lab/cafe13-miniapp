@@ -356,6 +356,9 @@ ABSENT = [
     # фича 8 (Cafe13KPG#1009, №38 «а», рецепт popolnenie/tillTopup): членство не продаётся — tillMembership вне WIRED,
     # действия «Членство» на tillPerson нет (api #179: 410). Экран — история шага 24
     'tillMembership': 'никто',
+    # шаг 36 (Cafe13KPG#1160, рецепт 36/myStats, #403): код есть, в WIRED не включён — дверь Y0 на «Клубе» рисуется
+    # только при WIRED.myStats; открывает координатор отдельной строкой (park-koord28-35, 29.11.2026)
+    'myStats': 'никто',
 
     # Шаг 3 (Cafe13KPG#534). Правило названо ТЕКСТОМ нарочно: `право:mayMasters`
     # дало бы ЛОЖНОЕ «никто» — роль арт-директора в club_test уже есть (замер
@@ -1375,6 +1378,7 @@ TITLES = {
     'clubStats': 'Статистика клуба',
     'artStats': 'Статистика арт-директора',
     'masterStats': 'Статистика мастера',
+    'myStats': 'Моя статистика',
     'eventReport': 'Отчёт по ивенту',
     'calendar': 'Календарь',
     # шаг 42, ЧАЙ-A — слова клиента (js/00-slova.js: tea.list.title, tea.book.title, tea.apply.title,

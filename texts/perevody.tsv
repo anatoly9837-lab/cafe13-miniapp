@@ -1885,3 +1885,12 @@ problem.noFrom	Откройте доработку кнопкой в шапке 
 problem.screen.bar	Меню	Menu	เมนู	မီနူး	js/00-slova.js:437		машинный
 problem.screen.teaReq	Согласование карточки мастера	Master card approval	การอนุมัติการ์ดมาสเตอร์	မာစတာကတ် အတည်ပြုခြင်း	js/00-slova.js:439		машинный
 problem.screen.teaBookReq	Бронь церемонии	Ceremony booking	การจองพิธี	အခမ်းအနား ကြိုတင်စာရင်းသွင်းမှု	js/00-slova.js:440		машинный
+myStats.door	Моя статистика	My statistics	สถิติของฉัน	ကျွန်ုပ်၏ စာရင်းအင်း	js/00-slova.js:137		машинный
+myStats.period.clockNote	Записи считаются по дню ивента, пополнения — по дню зачисления.	Bookings are counted by the event day, top-ups by the day they are credited.	การจองนับตามวันที่จัดอีเวนต์ การเติมเงินนับตามวันที่เข้าบัญชี	စာရင်းသွင်းမှုကို ပွဲနေ့ဖြင့်၊ ငွေဖြည့်မှုကို ငွေဝင်သည့်နေ့ဖြင့် တွက်သည်။	js/00-slova.js:147		машинный
+myStats.events.none	Записей в этом периоде не было.	There were no bookings in this period.	ไม่มีการจองในช่วงเวลานี้	ဤကာလတွင် စာရင်းသွင်းမှု မရှိခဲ့ပါ။	js/00-slova.js:151		машинный
+myStats.topups.title	Пополнения	Top-ups	การเติมเงิน	ငွေဖြည့်မှုများ	js/00-slova.js:152		машинный
+myStats.topups.amount	Пополнено	Topped up	เติมเงินแล้ว	ဖြည့်ပြီးငွေ	js/00-slova.js:153		машинный
+myStats.topups.count	Пополнений	Top-ups	จำนวนการเติมเงิน	ငွေဖြည့်မှု အရေအတွက်	js/00-slova.js:154		машинный
+myStats.topups.none	Пополнений в этом периоде не было.	There were no top-ups in this period.	ไม่มีการเติมเงินในช่วงเวลานี้	ဤကာလတွင် ငွေဖြည့်မှု မရှိခဲ့ပါ။	js/00-slova.js:155		машинный
+myStats.money.nowNote	На счёте — на сегодня, а не за период.	Balance is as of today, not for the period.	ยอดในบัญชีเป็นของวันนี้ ไม่ใช่ของช่วงเวลา	လက်ကျန်ငွေသည် ယနေ့အတွက်ဖြစ်ပြီး ကာလအတွက် မဟုတ်ပါ။	js/00-slova.js:158		машинный
+myStats.denyNote	Свою статистику видит тот, кто вошёл в приложение.	Your statistics are visible to whoever has signed in to the app.	สถิติของคุณดูได้เมื่อเข้าสู่ระบบแอปแล้ว	အက်ပ်သို့ ဝင်ထားသူသာ မိမိ၏ စာရင်းအင်းကို မြင်နိုင်သည်။	js/00-slova.js:166		машинный
