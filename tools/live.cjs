@@ -1650,6 +1650,17 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
           return { off: b ? b.disabled : null, text: document.getElementById('view').textContent }; });
         if (!asked.some(u => u.endsWith(`place_id=1&date=${MDAY(1)}&start_local=18%3A00&hours=2`))) bad.push(`${n}: занятость не спрошена под выбранные дату и время: ${JSON.stringify(asked)}`);
         if (!f.text.includes('18:00–20:00') || !f.text.includes('«Чужой вечер»')) bad.push(`${n}: занятое в этот день не показано (ждали 18:00–20:00 «Чужой вечер»)`);
+        // M3 рецепта master/masterApply — в `.card quiet`; пусто — «В этот день свободно» (тот же носитель)
+        const m3 = await s.p.evaluate(() => {
+          const q = () => [...document.querySelectorAll('#view .card.quiet')].map(e => e.textContent);
+          const был = q(); MSB.data.busy = []; render(); const пусто = q();
+          return { был, пусто };
+        });
+        if (!m3.был.some(t => t.includes('Занято в этот день') && t.includes('«Чужой вечер»'))) bad.push(`${n}: M3 — не «Занято в этот день» с занятостью в .card quiet: ${JSON.stringify(m3.был)}`);
+        if (m3.пусто.some(t => t.includes('Занято в этот день'))) bad.push(`${n}: пустой день M3 подписан «Занято в этот день»`);
+        if (!m3.пусто.some(t => t.includes('В этот день свободно'))) bad.push(`${n}: пустой день M3 — не «В этот день свободно» в .card quiet: ${JSON.stringify(m3.пусто)}`);
+        await s.p.evaluate(() => { MSB.key = ''; loadBusy(); });
+        await s.p.waitForTimeout(300);
         if (!fits) {
           if (f.off !== true) bad.push(`${n}: при fits false «Отправить букинг» нажимается (${JSON.stringify(f.off)}) — человек узнает о пересечении отказом`);
           if (!f.text.includes('Выбранное время пересекается с занятым — выберите другое')) bad.push(`${n}: при fits false причина погашенной кнопки не названа`);
@@ -4438,8 +4449,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
         route22({ state: () => json(403, { detail: 'это делает бар или куратор направления' }) }));
       if (await toTab(s, n)) {
         await s.p.click('[data-action="q-making:3"]'); await s.p.waitForTimeout(400);
-        const t = await s.view();
-        if (!t.includes('Не изменилось') || !t.includes('Это делает бар или куратор направления.')) bad.push(`${n}: отказа словами сервера нет: ` + t.slice(0, 160));
+        // рецепт 22/barQueue «смена состояния отклонена»: `.deny` → `.verbatim`, слова сервера КАК ЕСТЬ
+        const v = await s.p.$$eval('.deny .verbatim', els => els.map(e => e.textContent));
+        if (v.length !== 1 || v[0] !== 'это делает бар или куратор направления') bad.push(`${n}: отказа словами сервера в .deny .verbatim нет: ` + JSON.stringify(v));
       }
       await s.ctx.close();
     }

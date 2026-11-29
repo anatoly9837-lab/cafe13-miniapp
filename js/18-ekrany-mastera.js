@@ -192,9 +192,10 @@ Object.assign(SCREENS, {
     var busy = !msPlace() || !dateOk ? '' : !B ? (MSB.fail ? '<div class="row"><span class="small">Занятость не загрузилась: ' + esc(MSB.fail) +
           ' Отправить можно — пересечение проверит сервер.</span><button type="button" class="btn quiet" data-action="msf-busy-retry">Повторить</button></div>'
         : '<span class="small">Смотрим занятость…</span>')
-      : '<div class="rows">' + (B.busy.length ? B.busy.map(function (b) {
+      // M3 рецепта master/masterApply: `.card quiet`, заголовок «Занято в этот день», пусто — «В этот день свободно»
+      : '<div class="card quiet">' + (B.busy.length ? '<b>Занято в этот день</b><div class="rows">' + B.busy.map(function (b) {
           return '<div><span class="small">' + esc(b.from + '–' + b.to) + '</span><b>' + esc('«' + b.title + '»') + '</b></div>';
-        }).join('') : '<div><span class="small">' + esc(msDate(MSF.date)) + '</span><b>свободно</b></div>') + '</div>' +
+        }).join('') + '</div>' : '<span class="small">В этот день свободно</span>') + '</div>' +
         (B.conflict ? '<span class="small" style="color:var(--clay-ink)">' + esc('Пересекается: ' + B.conflict.starts_label.split(' ').pop() + '–' + B.conflict.ends_label + ' «' + B.conflict.title + '»') + '</span>'
           : B.fits ? '<span class="small">' + esc(msSpan(msDate(MSF.date), MSF.time, h)) + ' — свободно.</span>' : '');
     return (FLASH ? flash() : '') + '<div class="mf">' +
@@ -207,7 +208,8 @@ Object.assign(SCREENS, {
         '<button type="button" class="round" data-action="msf-plus"' + (top ? ' disabled' : '') + ' aria-label="Больше">+</button></div>' +
         (top ? '<span class="small">Больше ' + MS_MAX_H + ' часов сервер не примет</span>' : '') + '</div>' +
       '<div class="field"><label>Место</label>' + place + '</div>' +
-      (busy ? '<div class="field"><label>Занято в этот день</label>' + busy + '</div>' : '') +
+      // заголовок «Занято в этот день» — внутри M3 (`.card quiet`); загрузка и сбой занятости — своими словами
+      (busy ? '<div class="field">' + busy + '</div>' : '') +
       '<div class="field"><label for="msf-seats">Мест</label>' +
         '<input id="msf-seats" inputmode="numeric" style="width:92px" value="' + esc(MSF.seats) + '">' +
         '<span class="small">0 — без ограничения</span></div>' +
