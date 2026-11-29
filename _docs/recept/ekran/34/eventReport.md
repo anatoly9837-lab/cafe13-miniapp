@@ -52,7 +52,7 @@
 
 | что | ключ | слово |
 |---|---|---|
-| заголовок | — | `title` ивента сервера, одной строкой `.clamp1` |
+| заголовок | — | `title` ивента сервера в шапке оболочки, `.clamp2` (Д7) |
 | `R0` под заголовком | `eventReport.when` | `{date}, {time} · {place}` по времени острова из `starts_at`, место — `place` сервера; `.small` |
 | `B` заголовок | `eventReport.bookings.title` | `Записи` — ПРЕДПОЛОЖЕНИЕ |
 | `B` строки | `eventReport.bookings.count` · `.places` | `Записей` — `bookings.count`; `Мест` — `bookings.places` (нет лимита — `B1`) — ПРЕДПОЛОЖЕНИЕ |
