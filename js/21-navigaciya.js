@@ -253,7 +253,7 @@ var TITLES = {
   barExpense: 'Затраты направления', curator: 'Направление «Бар»', barMoney: 'Доход и расход', myBiz: 'Бизнес',
   organizer: 'Мои мероприятия', eventNew: 'Новое мероприятие',
   eventManage: 'Мероприятие', eventEdit: 'Мероприятие', partner: 'Моё направление', serviceNew: 'Новая услуга',
-  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), myStats: slovo('myStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), problem: slovo('problem.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
+  people: 'Члены клуба', manage: 'Управление', joinQueue: 'Заявки на доступ', topupQueue: 'Заявки на пополнение', topupReq: 'Заявка на пополнение', withdraw: 'Вывести деньги', withdrawQueue: 'Запросы на вывод', clubStats: 'Статистика клуба', artStats: slovo('artStats.title'), masterStats: slovo('masterStats.title'), opsStats: slovo('opsStats.title'), myStats: slovo('myStats.title'), eventReport: slovo('eventReport.title'), eventApproval: slovo('eventApproval.title'), problem: slovo('problem.title'), roleAccount: 'Счёт роли', barCards: 'Карточки меню', barCard: 'Карточка',
   tillPerson: 'Карточка человека', tillMembership: 'Членство', tillTopup: slovo('tillTopup.title'),
   tillDay: 'День кассы',
   masters: 'Слоты и мастера', masterReqs: 'Заявки в мастера', masterReq: 'Заявка в мастера',
@@ -332,7 +332,7 @@ var BACK = {
   eventManage: 'organizer',
   // правка недели возвращает на ТУ ЖЕ карточку: экрану нужен номер, поэтому пара {s, p}
   eventEdit: function () { return { s: 'event', p: EDT.id }; },
-  people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage', myStats: 'home',
+  people: 'manage', joinQueue: 'manage', topupQueue: 'manage', withdraw: 'manage', withdrawQueue: 'manage', clubStats: 'manage', artStats: 'manage', masterStats: 'manage', opsStats: 'manage', myStats: 'home',
   // отчёт по ивенту — назад на ту страницу статистики, откуда пришли (её период цел)
   eventReport: function () { return ER.from || 'masterStats'; }, eventApproval: 'manage',
   // #1152 «Доработка»: назад — на экран, с которого нажата R11, с его param (param живёт только в клиенте)
@@ -669,6 +669,8 @@ function go(screen, p) {
   if (screen === 'artStats' && current !== 'artStats') { AS.period = 'month'; AS.at = msToday(); loadArtStats(); }
   // шаг 34: на вход с «Управления» — текущий месяц; назад из отчёта — тот же период, но перечитан
   // №109 «б»: и архив — по нему строки «Прошедшие церемонии» (msTeaBlock); перечитывается на каждый вход
+  // шаг 33: вход с «Управления» — текущий месяц; вне WIRED экран закрыт (soon) — ручку не спрашиваем
+  if (screen === 'opsStats' && current !== 'opsStats' && !closed('opsStats')) { OPS.period = 'month'; OPS.at = msToday(); loadOpsStats(); }
   if (screen === 'masterStats' && current !== 'masterStats') { if (current !== 'eventReport') { MST.period = 'month'; MST.at = msToday(); } loadMasterStats(); if (mayMasterStats()) loadHistory(); }
   if (screen === 'eventReport') { if (current !== 'eventReport') ER.from = current; ER.id = p; loadEventReport(); }
   // шаг 36: вход с «Клуба» — текущий месяц; назад из отчёта — тот же период, перечитан; вне WIRED экран закрыт (soon) — ручки не спрашиваем
@@ -1267,6 +1269,10 @@ function doAction(a) {
     if (a === 'mst-prev') { mstMove(-1); return; }
     if (a === 'mst-next') { mstMove(1); return; }
     if (a === 'mst-retry') { loadMasterStats(); render(); return; }
+    if (a === 'os-period' && /^(day|week|month)$/.test(arg)) { if (OPS.period !== arg) { OPS.period = arg; loadOpsStats(); } render(); return; }
+    if (a === 'os-prev') { opsMove(-1); return; }
+    if (a === 'os-next') { opsMove(1); return; }
+    if (a === 'os-retry') { loadOpsStats(); render(); return; }
     if (a === 'mst-event' && /^\d+$/.test(arg)) { go('eventReport', Number(arg)); return; }
     if (a === 'mys-period' && /^(day|week|month)$/.test(arg)) { if (MYS.period !== arg) { MYS.period = arg; loadMyStats(); } render(); return; }
     if (a === 'mys-prev') { mysMove(-1); return; }

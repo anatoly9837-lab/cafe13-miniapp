@@ -190,6 +190,41 @@ var SLOVA = {
     'event.approval.rejectedNote': 'Арт-директор отклонил ивент, в афишу он не попадёт. Причина:',
     'eventNew.done.pending': 'Ивент создан и ждёт одобрения арт-директора. До одобрения его видите только вы и арт-директор.',
     'home.masterBookings.slotFee': '{amount} ฿ — плата за слот, они остаются клубу.',
+    // шаг 33, opsStats — рецепт `_docs/recept/ekran/33/opsStats.md` (#405); форма — api#197 (`/stats/ops`, бой 38c5c28)
+    'opsStats.door': 'Статистика бизнесов',
+    'opsStats.title': 'Статистика бизнесов',
+    'opsStats.period.day': 'День',
+    'opsStats.period.week': 'Неделя',
+    'opsStats.period.month': 'Месяц',
+    'opsStats.period.dayLabel': '{date}',
+    'opsStats.period.weekLabel': 'Неделя {from}–{to}',
+    'opsStats.period.monthLabel': '{month} {year}',
+    'opsStats.period.prev': 'Предыдущий период',             // клиент
+    'opsStats.period.next': 'Следующий период',              // клиент
+    'opsStats.period.clockNote': 'Продажи считаются по дню продажи, доли — по закрытию месяца.',
+    'opsStats.biz.title': 'Бизнесы',
+    'opsStats.biz.row': 'Партнёр: {partner}',
+    'opsStats.biz.noPartner': 'Партнёра нет',
+    'opsStats.biz.none': 'Бизнесов в клубе пока нет.',
+    'opsStats.shares.title': 'Доли',
+    'opsStats.shares.row': 'Клубу · {club} % · Партнёру · {partner} %',
+    'opsStats.shares.unset': 'Доли не назначены.',
+    'opsStats.months.title': 'Закрытые месяцы',
+    'opsStats.months.row': '{month} · {title}',
+    'opsStats.months.detail': 'Чистая {net} · Партнёру {partner} ({pct} %) · Мне {ops}',
+    'opsStats.months.opsNone': 'Чистая {net} · Партнёру {partner} ({pct} %) · Мне — нет данных',
+    'opsStats.months.none': 'Закрытых месяцев в этом периоде нет.',
+    'opsStats.money.title': 'Мои {pct} %',
+    'opsStats.money.titleNoPct': 'Моя доля',
+    'opsStats.money.pctNone': 'Доля сейчас не действует.',
+    'opsStats.money.accrued': 'Начислено за период',
+    'opsStats.money.balance': 'На счёте роли',
+    'opsStats.noData': 'нет данных',
+    'opsStats.error': 'Статистика не загрузилась.',
+    'opsStats.retry': 'Повторить',
+    'opsStats.loading': 'Загружаем статистику…',             // клиент
+    'opsStats.denyTitle': 'Сюда нельзя',                     // клиент
+    'opsStats.denyNote': 'Статистику бизнесов видит операционный директор.',   // клиент
     // шаг 42, рука ЧАЙ-A — рецепты `_docs/recept/ekran/42/` (teaMasters, teaMaster, teaBook, teaApply, teaHold, teaJoin);
     // «клиент» — вне таблиц рецепта: «загружаем», «отправляем», подписи полей часов/минут, отказ без ручки сервера
     'tea.retry': 'Повторить',
