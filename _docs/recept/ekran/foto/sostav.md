@@ -1,7 +1,7 @@
 # Фото события · Состав: от одного до трёх снимков у ивента и церемонии
 
 Ингредиенты двух предметов: показ снимков на карточке события (`event.md`)
-и блок «Фото» в формах подачи (`masterApply.md`; `teaHold.md`, `eventNew.md` —
+и блок «Фото» в формах подачи (`masterApply.md`; `barCard.md` — у карточки товара, один кадр; `teaHold.md`, `eventNew.md` —
 как он; `eventEdit.md` — как `eventNew`, с заморозкой); показ снимков заявки
 тому, кто её решает (`masterReq.md`). Разрешённые шкалы и уровни — `../../sostav-shkaly.md`. **Числа здесь
 не повторяются.** Доводы — `sostav-dovody.md`.
@@ -21,18 +21,18 @@
 
 ## Что этот предмет берёт из словаря
 
-<!-- ЭКРАНЫ-СЕМЬИ: event masterApply teaHold eventNew eventEdit masterReq -->
+<!-- ЭКРАНЫ-СЕМЬИ: event masterApply teaHold eventNew eventEdit masterReq barCard -->
 <!-- ШАГИ-СЕМЬИ: шаг44 -->
 
 | класс | уровень | радиус | цвет | где |
 |---|---|---|---|---|
-| `.album` | блок | `12px` у кадра | фон кадра `--surface` | `event`, `masterReq`: показ; `masterApply`, `teaHold`, `eventNew`, `eventEdit`: блок «Фото»; КЛАСС ОБЩИЙ (шаг 42) |
+| `.album` | блок | `12px` у кадра | фон кадра `--surface` | `event`, `masterReq`: показ; `masterApply`, `teaHold`, `eventNew`, `eventEdit`, `barCard`: блок «Фото»; КЛАСС ОБЩИЙ (шаг 42) |
 | `.album-thumbs` | ряд | — | — | `event`, `masterApply`: второй и третий кадр; КЛАСС ОБЩИЙ |
-| `.album-cap` | подпись кадра | — | — | `masterApply`: «Убрать», «Сделать первым», «Загружаем…»; КЛАСС ОБЩИЙ |
-| `.btn quiet` | элемент | `9px` (долг: `11px`) | `--surface` / `--ink`, линия `--line` | `masterApply`: «Добавить фото»; КЛАСС ОБЩИЙ |
-| `.btn quiet mini` | элемент | по шкале | как `.btn quiet` | `masterApply`: действия у кадра; КЛАСС ОБЩИЙ |
-| `.small` | подпись | — | `--muted` | `event`, `eventEdit`: строка «согласованы»; `masterApply`: подсказка, строка о сжатии; КЛАСС ОБЩИЙ |
-| `.deny` + `.verbatim` | отказ | по шкале | по шкале отказа | `masterApply`: файл не принят; КЛАСС ОБЩИЙ |
+| `.album-cap` | подпись кадра | — | — | `masterApply`: «Убрать», «Сделать первым», «Загружаем…»; `barCard`: «Убрать»; КЛАСС ОБЩИЙ |
+| `.btn quiet` | элемент | `9px` (долг: `11px`) | `--surface` / `--ink`, линия `--line` | `masterApply`: «Добавить фото»; `barCard`: «Добавить фото», «Утвердить фото — в меню»; КЛАСС ОБЩИЙ |
+| `.btn quiet mini` | элемент | по шкале | как `.btn quiet` | `masterApply`: действия у кадра; `barCard`: «Убрать»; КЛАСС ОБЩИЙ |
+| `.small` | подпись | — | `--muted` | `event`, `eventEdit`: строка «согласованы»; `masterApply`: подсказка, строка о сжатии; `barCard`: подсказка под «Фото»; КЛАСС ОБЩИЙ |
+| `.deny` + `.verbatim` | отказ | по шкале | по шкале отказа | `masterApply`: файл не принят; `barCard`: файл или привязка не приняты; КЛАСС ОБЩИЙ |
 
 **Правка `.album` — на экранах ЭТОЙ семьи** (событие и его формы); карточка мастера (семья 42) остаётся как
 сегодня. ⚠ Основание: ответ владельца №81 «а» отказал **отдельному механизму** у карточки мастера, а не велел
@@ -72,6 +72,7 @@
 | формы `masterApply`, `teaHold`, `eventNew` | блок «Фото» — `masterApply.md` |
 | `eventEdit` (`js/14-ekrany-meropriyatiya.js:205`) | блок «Фото» или заморозка — `eventEdit.md` |
 | `fromMasterReq` (`js/07-mastera.js`), `masterReq` (`js/18-ekrany-mastera.js`) | снимки заявки у арт-директора — `masterReq.md` |
+| `barCard` (`js/16-ekrany-bar.js`, `js/08-kartochki.js`) | блок «Фото» у товара и «Утвердить фото» — `barCard.md` |
 | `js/00-slova.js` | новые слова ключами `foto.*` (№22) |
 
 ## Ответы на Ф1–Ф3
