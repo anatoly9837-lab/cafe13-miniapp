@@ -117,13 +117,15 @@
 | `bez-daty` | `sostav` | — | 4437 | 4 | 0 |
 | `dver` | `home` | — | 10398 | 8 | 0 |
 | `dver` | `sostav` | — | 2456 | 4 | 0 |
+| `foto` | `barCard-dovody` | — | 3102 | 6 | 0 |
+| `foto` | `barCard` | — | 8674 | 6 | 11 |
 | `foto` | `event` | — | 3840 | 3 | 2 |
 | `foto` | `eventEdit` | — | 2054 | 1 | 0 |
 | `foto` | `eventNew` | — | 650 | 0 | 0 |
 | `foto` | `masterApply` | — | 4957 | 3 | 9 |
 | `foto` | `masterReq` | — | 6824 | 3 | 1 |
 | `foto` | `sostav-dovody` | — | 4845 | 9 | 0 |
-| `foto` | `sostav` | — | 8418 | 4 | 0 |
+| `foto` | `sostav` | — | 8924 | 4 | 0 |
 | `foto` | `teaHold` | — | 603 | 0 | 0 |
 | `master` | `home` | — | 6776 | 8 | 10 |
 | `master` | `masterApply` | — | 15817 | 9 | 22 |
