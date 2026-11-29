@@ -830,9 +830,11 @@ function clientVersion() { var m = /^v[0-9]{1,6}(?=\s|$)/.exec(VERSION); return 
 // R12 (Cafe13KPG#1157, второе решение координатора в #1157): шапка и форма РАЗВЕДЕНЫ. Шапке имя нужно — геттеры TITLES
 // teaMaster/teaBookReq отдают имя мастера/гостя (js/22); форма их НЕ читает: R12 — название экрана, а не имя человека (Д6; на сервер имя не шло и прежде — screen = ключ).
 // Форма берёт СТАТИЧЕСКОЕ: слово PRB_SLOVO (название = слово навигации, js/21 TABS), затем только ЗНАЧЕНИЯ TITLES
-// (не геттеры). Пустое/из пробелов не годится. Иначе ключ — для экрана вне каталога; bar, teaReq, teaMaster,
-// teaBookReq пока на этой страховке — их называет дизайнер
-var PRB_SLOVO = { home: function () { return slovo('problem.screen.home'); }, guest: function () { return slovo('problem.screen.guest'); }, calendar: function () { return slovo('calendar.title'); } };
+// (не геттеры). Пустое/из пробелов не годится. Иначе ключ — для экрана вне каталога. bar, teaReq, teaMaster, teaBookReq —
+// слова рецепта problem.md (miniapp#540)
+var PRB_SLOVO = { home: function () { return slovo('problem.screen.home'); }, guest: function () { return slovo('problem.screen.guest'); }, calendar: function () { return slovo('calendar.title'); },
+  bar: function () { return slovo('problem.screen.bar'); }, teaMaster: function () { return slovo('problem.screen.teaMaster'); },
+  teaReq: function () { return slovo('problem.screen.teaReq'); }, teaBookReq: function () { return slovo('problem.screen.teaBookReq'); } };
 function prbTitle(k) {
   var s = Object.prototype.hasOwnProperty.call(PRB_SLOVO, k) ? PRB_SLOVO[k]() : '';   // ключи литералами: их судит slova-klyuchi
   s = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(s) ? '' : s.trim();   // slovo без слова отдаёт сам ключ словаря («a.b»)
