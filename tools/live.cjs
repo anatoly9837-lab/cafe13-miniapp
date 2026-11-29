@@ -16443,6 +16443,37 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-imya (Cafe13KPG#1157, второе решение координатора в #1157): шапка teaMaster/teaBookReq — имя мастера/гостя (геттеры TITLES,
+  // js/22), а R12 формы его НЕ берёт (Д6): различимое имя на экране, кнопка R11, отправка в подменённый сервер — имени нет ни
+  // в тексте формы, ни в теле POST (screen, text); на его месте ключ (страховка до слова дизайнера). Контроль: шапка
+  // этого экрана имя ПОКАЗЫВАЕТ — иначе проба ничего не различает. Вернуть TITLES в prbTitle → красное
+  if (part(2)) try {
+    const n = 'problem-imya', NAME = 'Зиновий-Проба';
+    for (const scr of ['teaMaster', 'teaBookReq']) {
+      const o = { problems: () => json(201, { id: 12, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
+      const s = await prbOpen(prbMe(['art_director']), o);
+      const head = await s.p.evaluate(([k, nm]) => {
+        TEA.card = { name: nm }; TBQ.list = [{ id: 7, guest: nm }];
+        current = k; param = 7; try { render(); } catch (e) { /* экран без данных — нужна только шапка */ } return document.getElementById('title').textContent;
+      }, [scr, NAME]);
+      if (!head.includes(NAME)) { bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — шапка «${scr}» без имени «${NAME}» («${head}»), проба не различает`); await s.ctx.close(); continue; }
+      await s.p.evaluate(() => fixPress()); await s.p.waitForTimeout(150);
+      const v = await prbView(s), ver = (await prbVer(s)).split(' ')[0];
+      if (v.cur !== 'problem' || v.field === null) { bad.push(`${n}: с «${scr}» R11 открыла «${v.cur}» без поля`); await s.ctx.close(); continue; }
+      if (v.text.includes(NAME)) bad.push(`${n}: в форме с «${scr}» имя человека «${NAME}» (R12 из шапки, Д6)`);
+      if (!v.text.includes(`Экран «${scr}» · ${ver}`)) bad.push(`${n}: R12 с «${scr}» не «Экран «${scr}» · ${ver}» (ключ-страховка до слова дизайнера)`);
+      await s.p.fill('#prb-text', 'Проба без имени');
+      await s.p.click('#view [data-action="prb-send"]'); await s.p.waitForTimeout(300);
+      const raw = (o.posts || [])[0] || '', { b } = prbBody(raw);
+      if (!b) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — с «${scr}» POST /problems не ушёл`);
+      else {
+        if (raw.includes(NAME) || JSON.stringify(b).includes(NAME)) bad.push(`${n}: в теле POST с «${scr}» имя «${NAME}»: ${raw.slice(0, 120)}`);
+        if (b.screen !== scr) bad.push(`${n}: screen «${b.screen}», ждали «${scr}»`);
+      }
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   // problem-vtoroe: R11 на экране A, «назад» — на A; R11 на экране B → R12 и screen — B (запомненное заменяется)
   if (part(1)) try {
     const n = 'problem-vtoroe', o = { problems: () => json(201, { id: 9, created_at: '2026-11-29T12:00:00+00:00', photos: 0 }) };
