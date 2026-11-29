@@ -15,7 +15,7 @@ Object.assign(SCREENS, {
       entry('data-go="masterReqs"', 'Заявки в мастера', waitSub(n, 'Кто просится в мастера'), waitMark(n)) +
       // Очереди карточек чайных мастеров здесь больше нет (№125, cafe13-api#250): карточки решает ОД, дверь — в
       // «Управлении», группа «Мастера» (js/17). Церемонии остались у арт-директора.
-      // S2 (рецепт 42/masters.md): вторым — брони, ждущие арт-директора (master_ok); вне WIRED в живом нет
+      // S2 (рецепт 42/masters.md): вторым — брони, ждущие арт-директора (master_ok); в WIRED с teaBook
       (typeof teaBooksEntry === 'function' ? teaBooksEntry(entry) : '') +
       entry('data-go="masterEvents"', 'Ивенты', 'выключить или включить в афише') +
       entry('data-go="masterList"', 'Мастера', 'их слоты в расписании') +

@@ -2335,6 +2335,56 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     }
   }
 
+  // ── права пришли посреди сеанса (Cafe13KPG#455): свежий /me с другими ролями не применяется молча ──
+  // До правки refreshMe брал из ответа только остаток, роли выбрасывал — человек не видел ничего до перезапуска.
+  // Применять сразу нельзя (панель вкладок и экран сменятся под пальцем) — поэтому строка «обновите» и нажатие.
+  if (part(1)) {
+    const st = { roles: [], slow: 0 };
+    const meNow = () => { const p = clone(OWNER); p.roles = st.roles; p.balance = 1000; return p; };
+    const s = await open(true, true, json(200, meNow()), null, null, null, q => {
+      const u = q.url().replace(/^https?:\/\/[^/]+/, '');
+      if (u !== '/me') return undefined;
+      const body = json(200, meNow());
+      if (st.slow) { const ms = st.slow; st.slow = 0; return new Promise(r => setTimeout(() => r(body), ms)); }
+      return body;
+    });
+    await s.p.waitForTimeout(300);
+    const n = 'me-new';
+    const strip = () => s.p.evaluate(() => document.querySelectorAll('#view .me-new').length);
+    const roles = () => s.p.evaluate(() => JSON.stringify(DATA.roles));
+    const tabs = () => s.p.$$eval('#tabs [data-go]', b => b.map(x => x.getAttribute('data-go')).join(','));
+    const back = async () => { await s.p.evaluate(() => window.dispatchEvent(new Event('focus'))); await s.p.waitForTimeout(300); };
+    // отрицательный контроль: возврат с теми же правами — строки нет
+    await back();
+    if (await strip() !== 0) bad.push(`${n}: права те же, а строка «права изменились» стоит`);
+    const tabs0 = await tabs(), roles0 = await roles();
+    st.roles = [{ role: 'bar', direction_id: null }];
+    await s.p.evaluate(() => { BACK_AT = 0; }); await back();
+    if (await strip() !== 1) bad.push(`${n}: сервер выдал роль bar, человек вернулся — строки «права изменились» ${await strip()}, ждали 1`);
+    if (await roles() !== roles0) bad.push(`${n}: роли применены без нажатия — ${await roles()}`);
+    if (await tabs() !== tabs0) bad.push(`${n}: вкладки сменились без нажатия: ${tabs0} → ${await tabs()}`);
+    // права вернулись к применённым — строка гаснет сама (не о чем обновлять)
+    st.roles = [];
+    await s.p.evaluate(() => { BACK_AT = 0; }); await back();
+    if (await strip() !== 0) bad.push(`${n}: права вернулись к прежним, а строка «права изменились» стоит`);
+    // ответ, ушедший до смены человека (переключение теста: WHO++), о новом человеке молчит
+    st.roles = [{ role: 'bar', direction_id: null }]; st.slow = 600;
+    await s.p.evaluate(() => { BACK_AT = 0; window.dispatchEvent(new Event('focus')); });
+    await s.p.waitForTimeout(100); await s.p.evaluate(() => { WHO++; }); await s.p.waitForTimeout(800);
+    if (await strip() !== 0) bad.push(`${n}: ответ о прежнем человеке после смены (WHO) зажёг строку чужими правами`);
+    await s.p.evaluate(() => { BACK_AT = 0; }); await back();
+    if (await strip() !== 1) bad.push(`${n}: второй раз права пришли — строки ${await strip()}, ждали 1`);
+    // переход на другой экран (полная перерисовка) строку не теряет; с него же «Обновить» ведёт домой
+    await s.p.evaluate(() => go('topup')); await s.p.waitForTimeout(300);
+    if (await strip() !== 1) bad.push(`${n}: на «Пополнении» строки ${await strip()}, ждали 1`);
+    await s.p.evaluate(() => { const b = document.querySelector('#view .me-new [data-action="me-apply"]'); if (b) b.click(); });
+    await s.p.waitForTimeout(300);
+    if (!(await roles()).includes('"bar"')) bad.push(`${n}: после «Обновить» роли ${await roles()}, ждали bar`);
+    if (await strip() !== 0) bad.push(`${n}: после «Обновить» строка осталась`);
+    if (await s.p.evaluate(() => current) !== await s.p.evaluate(() => homeOf())) bad.push(`${n}: после «Обновить» экран не домашний`);
+    await s.ctx.close();
+  }
+
   // ── водяной знак (кадр E53, Cafe13KPG#509): виден, неподвижен, долей окна; гаснет ПО СВОЙСТВУ ──
   if (part(1)) {
     // свойство одно на все экраны: есть машиночитаемый код (.code-box — QR пропуска, .qr — реквизиты) ⇔ знака не видно
@@ -2472,14 +2522,21 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       if (/членств|взнос|вступлен/i.test(t)) bad.push(`${n}: форма возврата продаёт членство словами («членство», «взнос», «вступление»)`);
       if (s.calls.some(c => /\/join\/requisites\//.test(c.url))) bad.push(`${n}: экран просьбы спросил реквизиты — денег на нём нет`);
       if (await s.p.$('[data-action="join-send"][disabled]')) bad.push(`${n}: без слов просьба заперта — поле необязательное`);
-      await s.p.fill('#join-said', 'хочу вернуться');
-      state = withReq('pending');
-      await tap(s, '[data-action="join-send"]');
-      if (JSON.stringify(s.posted) !== JSON.stringify([{ said: 'хочу вернуться' }])) bad.push(`${n}: просьба ушла так: ${JSON.stringify(s.posted)}`);
-      t = await s.view();
-      if (!t.includes('Просьба у главы клуба. Ответ придёт сюда.') || !t.includes('ЖДЁТ ОТВЕТА')) bad.push(`${n}: после отправки нет J4 и «ждёт ответа»`);
-      if (/посмотрит чек/.test(t)) bad.push(`${n}: ожидание обещает проверку чека — чека нет`);
-      if (await s.p.$('[data-action="join-send"]')) bad.push(`${n}: у ждущей просьбы есть отправка`);
+      /* Поле — проверкой появления, а не `fill` вслепую (Cafe13KPG#480): без поля `fill` ждал 30 с и ронял ВЕСЬ
+         прогон — строки остальных случаев не печатались, и подлог «переход без loadJoin» (#107) читался красным
+         по коду возврата, а не по тексту. Нет поля — свой текст, отправка этого случая не судится (иначе вторая
+         и третья строка той же поломки). */
+      if (!(await s.p.$('#join-said'))) bad.push(`${n}: нет поля «Что передать главе клуба» (#join-said) — просьбу не написать, отправка не судилась`);
+      else {
+        await s.p.fill('#join-said', 'хочу вернуться');
+        state = withReq('pending');
+        await tap(s, '[data-action="join-send"]');
+        if (JSON.stringify(s.posted) !== JSON.stringify([{ said: 'хочу вернуться' }])) bad.push(`${n}: просьба ушла так: ${JSON.stringify(s.posted)}`);
+        t = await s.view();
+        if (!t.includes('Просьба у главы клуба. Ответ придёт сюда.') || !t.includes('ЖДЁТ ОТВЕТА')) bad.push(`${n}: после отправки нет J4 и «ждёт ответа»`);
+        if (/посмотрит чек/.test(t)) bad.push(`${n}: ожидание обещает проверку чека — чека нет`);
+        if (await s.p.$('[data-action="join-send"]')) bad.push(`${n}: у ждущей просьбы есть отправка`);
+      }
       if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
       // J5: 410 за деньги в теле (старый клиент из кэша) и 409 «уже ждёт» — слова сервера ЦЕЛИКОМ, своих нет
@@ -6257,9 +6314,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   // Пустой день (E36b), неразобранный и не сходящийся — каждый своими словами.
   if (part(1)) if (thawed('касса')) for (const [name, reply, want, never] of [
     ['till-day-empty', json(200, Object.assign({}, DAY_OK, { rows: [], total_live: '0.00', count_live: 0 })), 'Сегодня через кассу ничего не прошло', 'Строки за сегодня'],
-    // сломанная строка (вид не строкой) — день отвергнут. Прежде случай брал незнакомый вид 'expense' и ждал отказа
-    // всего дня — ровно дефект, грозивший трижды (donation, withdraw, tea — сервер прячет их фильтром); незнакомый вид теперь не отказ
-    ['till-day-bad', json(200, Object.assign({}, DAY_OK, { rows: [DROW({ kind: 7 })] })), 'Ответ сервера не разобран', 'Через книгу за день'],
+    // сломанная строка (вид не строкой) — пропуск ОДНОЙ строки, день открыт и называет пропуск числом (Cafe13KPG#718;
+    // vm — tools/kassa-vid.cjs К7–К10). Прежде здесь ждали отказа всего дня — ровно дефект карточки. count_live 1 в вилке 0 ≤ 1 ≤ 0 + 1
+    ['till-day-bad', json(200, Object.assign({}, DAY_OK, { rows: [DROW({ kind: 7 })], total_live: '3000.00', count_live: 1 })), 'Строк не разобрано: 1', 'Ответ сервера не разобран'],
     // ВЫДУМАННЫЙ вид, которого нет ни в клиенте, ни на сервере: день открыт, строка «Прочее» (tools/kassa-vid.cjs К1)
     ['till-day-neznakomyj', json(200, Object.assign({}, DAY_OK, { rows: [DROW({ kind: 'zzz-nevedomyy', method: 'account' })], total_live: '3000.00', count_live: 1 })),
       'Прочее', 'Ответ сервера не разобран'],
@@ -7133,7 +7190,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (s.calls.some(c => c.test || c.as)) bad.push('test-unset: тестовые заголовки ушли без входа в режим');
     await s.ctx.close();
   }
-  // Полный путь: войти → список → глазами куратора → запись → выйти из просмотра → выйти из теста.
+  // Полный путь: войти → список → глазами куратора → запись → выбрать другого → выйти из теста.
+  // Вход в тест = выбор человека (Cafe13KPG#408, слово владельца 27.10): «Войти» открывает список, а тестовой
+  // базы СОБОЙ нет — ни /me с одним X-Test-Mode, ни полосы без «Смотрите как».
   if (part(1)) {
     const saved = { code: 'XIII-0001', name: 'Тест', level: 'Член клуба', ends: null, lifelong: true, uid: 1 };
     const s = await open(true, true, json(200, OWNER), null, null, saved, testApi()); s.name = 'test-path';
@@ -7143,9 +7202,10 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.p.waitForTimeout(300);
       const pc = s.calls.filter(c => c.url.endsWith('/act-as/people'));
       if (pc.length !== 1 || pc[0].test !== '1' || pc[0].as) bad.push('test-path: список запрошен не тем: ' + JSON.stringify(pc.map(c => [c.test, c.as])));
-      // после входа сам за себя — на главной, полоса «Вы сами»
-      if (!((await strip(s)) || '').includes('Вы сами')) bad.push('test-path: после входа нет полосы «Тестовая база · Вы сами»');
-      await s.p.click('#demo-btn'); await s.p.waitForTimeout(200);
+      if (s.calls.some(c => c.url.endsWith('/me') && c.test)) bad.push('test-path: «Войти» перечитал /me в тестовой базе — вошёл сам собой, без человека (#408)');
+      if ((await strip(s)) !== null) bad.push('test-path: до выбора человека уже стоит полоса тестовой базы: ' + (await strip(s)));
+      const scr = await s.p.evaluate(() => current);
+      if (scr !== 'demo') bad.push('test-path: «Войти» увёл с панели (стоит «' + scr + '») — список людей не виден');
       const t = await s.view();
       if (!t.includes('Образец') || !t.includes('Куратор направления · Бар') || !t.includes('Второй') || !t.includes('Куратор направления · Чай'))
         bad.push('test-path: в списке нет людей словами: ' + t.slice(0, 300));
@@ -7171,11 +7231,18 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
         if (after.some(c => c.test !== '1' || c.as !== '501')) bad.push('test-path: в просмотре ушёл запрос без заголовков: ' + JSON.stringify(after.filter(c => c.test !== '1' || c.as !== '501').map(c => c.url)));
         const kept = JSON.parse(await s.p.evaluate(() => localStorage.getItem('cafe13.pass')) || 'null');
         if (!kept || kept.code !== 'XIII-0001') bad.push('test-path: запас пропуска владельца переписан в тестовом режиме: ' + JSON.stringify(kept));
-        if (await tap(s, '#view .test-strip [data-action="test-self"]')) {
-          await s.p.waitForTimeout(400);
-          const me2 = s.calls.filter(c => c.url.endsWith('/me')).pop();
-          if (me2.test !== '1' || me2.as) bad.push('test-path: выход из просмотра не вернул «сам в тестовой базе»');
-          if (!((await strip(s)) || '').includes('Вы сами')) bad.push('test-path: после выхода из просмотра полоса не «Вы сами»');
+        const sb = await s.p.$$eval('#view .test-strip [data-action]', a => a.map(e => e.getAttribute('data-action')));
+        if (JSON.stringify(sb) !== '["test-off"]') bad.push('test-path: на полосе не одна «Выйти из теста»: ' + JSON.stringify(sb));
+        // «Выбрать другого»: список — снова без X-Act-As, а экран остаётся глазами выбранного
+        if (await toPanel(s) && await tap(s, '[data-action="test-pick"]')) {
+          await s.p.waitForTimeout(300);
+          const pc2 = s.calls.filter(c => c.url.endsWith('/act-as/people'));
+          if (pc2.length !== 2 || pc2[1].test !== '1' || pc2[1].as) bad.push('test-path: «Выбрать другого» спросил список не тем: ' + JSON.stringify(pc2.map(c => [c.test, c.as])));
+          if (!((await strip(s)) || '').includes('Смотрите как Образец')) bad.push('test-path: «Выбрать другого» сбросил просмотр до выбора');
+          if (!(await s.view()).includes('Второй')) bad.push('test-path: «Выбрать другого» не показал список');
+          if (await tap(s, '[data-action="test-cancel"]')) { await s.p.waitForTimeout(200); if (!(await s.view()).includes('Смотрите как Образец')) bad.push('test-path: «Остаться» не вернул панель просмотра'); }
+        }
+        {
           if (await tap(s, '#view .test-strip [data-action="test-off"]')) {
             await s.p.waitForTimeout(400);
             const n0 = s.calls.length;
@@ -7241,6 +7308,28 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.p.waitForTimeout(300);
     if (s.calls.some(c => c.test || c.as)) bad.push('test-nogod: не бог включил тестовый режим');
     await s.ctx.close();
+  }
+  // Дата заявки (askedWhen): год — у прошлогодней, у этого года — без (Cafe13KPG#593). Подлог — дата
+  // ЭТОГО года не сегодня и не вчера: мутация «год всегда» краснеет на нём, «года нет» — на прошлогодней.
+  if (part(1)) {
+    const s = await open(true, true, json(200, OWNER)); s.name = 'asked-god';
+    const r = await s.p.evaluate(() => {
+      const y = Number(bkk(new Date()).ymd.slice(0, 4)), md = bkk(new Date()).ymd.slice(5);
+      const mid = md === '06-15' || md === '06-16' ? '03-15' : '06-15';
+      return { y, mine: askedWhen(y + '-' + mid + 'T05:00:00Z', true), old: askedWhen((y - 1) + '-12-20T05:00:00Z', true), mid };
+    });
+    if (!/^\d+ [а-я]+$/.test(r.mine)) bad.push(`asked-god: дата этого года не «день месяц»: «${r.mine}»`);
+    if (r.old !== '20 декабря ' + (r.y - 1)) bad.push(`asked-god: прошлогодняя заявка без года: «${r.old}», ждали «20 декабря ${r.y - 1}»`);
+    if (s.errs.length) bad.push('asked-god: ошибки страницы ' + s.errs.join('; '));
+    await s.ctx.close();
+    // Год — по часам КЛУБА, не телефона: 31.12 18:00Z — на острове уже 1 января 2027, телефон в UTC
+    // ещё в 2026. Мутация «год по часам телефона» печатает «20 декабря» без года — краснеет здесь.
+    const t = await open(true, true, json(200, OWNER), null, null, null, null, 'UTC', '2026-12-31T18:00:00Z'); t.name = 'asked-god-novyj-god';
+    const q = await t.p.evaluate(() => ({ old: askedWhen('2026-12-20T05:00:00Z', true), mine: askedWhen('2027-06-15T05:00:00Z', true) }));
+    if (q.old !== '20 декабря 2026') bad.push(`asked-god: в новогоднюю ночь острова год взят не по часам клуба: «${q.old}», ждали «20 декабря 2026»`);
+    if (q.mine !== '15 июня') bad.push(`asked-god: в новогоднюю ночь острова дата нового года с годом: «${q.mine}», ждали «15 июня»`);
+    if (t.errs.length) bad.push('asked-god: ошибки страницы ' + t.errs.join('; '));
+    await t.ctx.close();
   }
 
   // ── вход в очередь по роли, а не по уровню членства ──
@@ -9578,7 +9667,8 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       // не несёт: печатать его дословно значит упрекать того, кто пришёл
       // прочитать. Показываем состояние и кто пишет рецепт.
       ['recipe-net', json(404, { detail: 'у позиции нет живого рецепта: напишите его, иначе её нельзя вернуть в меню' }),
-        'Рецепта пока нет', 'напишите его'],
+        // подпись не повторяет заголовок «Рецепта нет» (Cafe13KPG#391): прежняя начиналась «Рецепта пока нет.»
+        'Его пишет бар или куратор направления', ['напишите его', 'Рецепта пока нет']],
       ['recipe-403', json(403, { detail: 'это делает бар или куратор направления' }),
         'Это делает бар или куратор направления', 'Рецепта нет'],
       ['recipe-set', 'abort', 'Сервер не ответил', 'Рецепта нет'],
@@ -9589,7 +9679,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.p.waitForTimeout(300);
       const t = await s.view();
       if (!t.includes(want)) bad.push(`${name}: нет слов «${want}», на экране: «${t.slice(0, 160)}»`);
-      if (t.includes(nope)) bad.push(`${name}: на экране лишнее «${nope}»`);
+      for (const x of [].concat(nope)) if (t.includes(x)) bad.push(`${name}: на экране лишнее «${x}»`);
       await s.ctx.close();
     }
   }
@@ -12340,7 +12430,13 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
             if (!qRow.text.includes(w)) bad.push(`${n}: в строке входа на «Заказах» нет «${w}» (кадр E41)`);
           if (!homeRow) bad.push(`${n}: НЕ ВЫПОЛНЕНО — эталона нет, в «Клубе» у работника с членством строки входа не нашлось`);
           else {
-            if (qRow.html !== homeRow.html) bad.push(`${n}: строка входа на «Заказах» разошлась со строкой в «Клубе»: «${qRow.text}» против «${homeRow.text}» (кадр E41)`);
+            // сравнивается разметка, а печатался текст: расхождение в атрибуте (.chev, класс) давало два одинаковых текста
+            // (Cafe13KPG#425) — печатается первое расходящееся место разметки, по 40 знаков от него в обе строки
+            if (qRow.html !== homeRow.html) {
+              let k = 0; while (k < qRow.html.length && qRow.html[k] === homeRow.html[k]) k++;
+              const at = h => JSON.stringify(h.slice(Math.max(0, k - 40), k + 40));
+              bad.push(`${n}: строка входа на «Заказах» разошлась со строкой в «Клубе» со знака ${k}: ${at(qRow.html)} против ${at(homeRow.html)} (кадр E41)`);
+            }
             if (qRow.label !== homeRow.label) bad.push(`${n}: группа входа на «Заказах» подписана «${qRow.label}», в «Клубе» — «${homeRow.label}» (кадр E41)`);
           }
           await s.p.click('#view [data-go="barCards"]'); await s.p.waitForTimeout(300);
@@ -12471,6 +12567,9 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       const ru = await val(s, '#c-recipe', 'cards-recipe');
       if (ru !== null && ru !== 'старый рецепт') bad.push('cards-recipe: прежний рецепт RU не в поле');
       if (!(await s.view()).includes('Заменить рецепт (RU)')) bad.push('cards-recipe: у RU с рецептом нет «Заменить»');
+      // предел поля — серверный 4000 (api 13baa65 bar.py:324, Cafe13KPG#395): длиннее сервер отвечает 422 уже после набора
+      const ml = await s.p.getAttribute('#c-recipe', 'maxlength').catch(() => null);
+      if (ml !== '4000') bad.push(`cards-recipe: у поля рецепта maxlength ${ml}, а предел сервера 4000`);
       await click(s, 'c-lang:th'); await s.p.waitForTimeout(200);
       const th = await val(s, '#c-recipe', 'cards-recipe');
       if (th !== null && th !== '') bad.push('cards-recipe: в поле TH чужой текст');
@@ -15574,6 +15673,82 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(300);
       const got = mineAsk(s) - before;
       if (got !== want) bad.push(`${n}: вход в «Клуб» при ${shut ? 'закрытой' : 'открытой'} двери teaApply — GET /tea/card/mine ${got}, ждали ${want}`);
+      await s.ctx.close();
+    }
+  }
+  // №98, дверь чайных броней (#527, ревью arhitektor34-01): признак — ПОВЕДЕНИЕ в живом режиме, не closed()/typeof.
+  // (а) гость: кнопка «Забронировать» на карточке мастера → teaBook, на входе GET /tea/bookings/mine; «Отправить» →
+  //     ровно один POST /tea/bookings с master_id/starts_on/start_local (teaBookBody, api NewBooking).
+  // (б) мастер: кнопка T0 на «Клубе» → teaToMe, на входе GET /tea/bookings/to-me; «Согласиться» → POST …/{id}/accept.
+  // Мутанты, которые случай обязан красить: M1 — снять teaBook/teaToMe/teaBooks/teaBookReq из WIRED (обе половины);
+  // M2 — TEA_URL.book: null (нет POST); M3 — TEA_URL.myBooks: null (нет GET …/mine). Время берётся прямо в CAL.pick:
+  // календарь выбора стерегут случаи teaHold выше, здесь судится только дверь и адреса.
+  if (part(2)) {
+    const CARD = { master_id: 801, name: '[мастер А]', about: 'Пуэр.', price: '600.00', duration_min: 90, shots: 0, status: 'approved',
+                   approved_at: '2026-11-24T10:00:00+07:00' };
+    const ROW = st => ({ id: 9001, master_id: 801, starts_at: '2026-12-20T17:00:00+07:00', duration_min: 90, price: '600.00', status: st,
+                         status_ru: st === 'pending' ? 'ждёт решения' : 'мастер согласился, ждёт арт-директора',
+                         guest_name: 'Гость клуба', note: '', refunded: false });
+    const route = mine => q => {
+      const u = q.url(), m = q.method();
+      if (/\/tea\/masters\/801$/.test(u)) return json(200, CARD);
+      if (/\/tea\/masters$/.test(u)) return json(200, [CARD]);
+      if (/\/tea\/card\/mine$/.test(u)) return json(200, mine ? { status: 'approved', note: '', card: CARD, live: CARD } : { status: 'none', note: '', card: null, live: null });
+      if (/\/tea\/bookings\/mine$/.test(u)) return json(200, []);
+      if (/\/tea\/bookings\/to-me$/.test(u)) return json(200, [ROW('pending')]);
+      if (/\/tea\/bookings\/9001\/accept$/.test(u) && m === 'POST') return json(200, ROW('master_ok'));
+      if (/\/tea\/bookings$/.test(u) && m === 'POST') return json(201, Object.assign(ROW('pending'), { id: 9100 }));
+      if (/\/tea\//.test(u)) return json(404, { detail: 'нет в стенде' });
+      return undefined;
+    };
+    const asked = (s, m, re) => s.calls.filter(c => c.method === m && re.test(c.url));
+    {
+      const n = 'dver-bron-gost';
+      const s = await open(true, true, json(200, OWNER), null, null, null, route(false));
+      await s.p.evaluate(() => go('teaMaster', 801)); await s.p.waitForTimeout(400);
+      if (!await s.p.$('#view [data-action="tea-book:801"]')) bad.push(`${n}: на карточке мастера нет кнопки «Забронировать» (дверь teaBook закрыта)`);
+      else {
+        await s.p.click('#view [data-action="tea-book:801"]'); await s.p.waitForTimeout(400);
+        const cur = await s.p.evaluate(() => current);
+        if (cur !== 'teaBook') bad.push(`${n}: «Забронировать» открыла «${cur}», ждали teaBook`);
+        if (asked(s, 'GET', /\/tea\/bookings\/mine$/).length < 1) bad.push(`${n}: на входе в бронь нет GET /tea/bookings/mine — свои брони не читаются`);
+        await s.p.evaluate(() => { CAL.pick = { src: 'teaBook', ymd: '2026-12-20', from: '17:00', to: '18:30', mins: 90,
+                                                at: Date.parse('2026-12-20T17:00:00+07:00'), label: '20.12, 17:00–18:30' }; render(); });
+        await s.p.waitForTimeout(150);
+        const send = await s.p.$('#view [data-action="tea-book-send"]');
+        if (!send || await send.isDisabled()) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — «Отправить» ${send ? 'погашена' : 'нет'} при выбранном времени`);
+        else {
+          await s.p.click('#view [data-action="tea-book-send"]'); await s.p.waitForTimeout(400);
+          const posts = asked(s, 'POST', /\/tea\/bookings$/);
+          if (posts.length !== 1) bad.push(`${n}: POST /tea/bookings ${posts.length}, ждали 1 — бронь не ушла на сервер`);
+          else {
+            const b = JSON.parse(posts[0].body || 'null') || {};
+            if (b.master_id !== 801 || b.starts_on !== '2026-12-20' || b.start_local !== '17:00')
+              bad.push(`${n}: тело брони ${JSON.stringify(b)}, ждали master_id 801, starts_on 2026-12-20, start_local 17:00`);
+          }
+        }
+      }
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+    {
+      const n = 'dver-soglasie-mastera';
+      const s = await open(true, true, json(200, OWNER), null, null, null, route(true));
+      await s.p.evaluate(() => go('home')); await s.p.waitForTimeout(400);
+      if (!await s.p.$('#view [data-go="teaToMe"]')) bad.push(`${n}: на «Клубе» у мастера нет кнопки T0 «Брони ко мне» (дверь teaToMe закрыта)`);
+      else {
+        await s.p.click('#view [data-go="teaToMe"]'); await s.p.waitForTimeout(400);
+        const cur = await s.p.evaluate(() => current);
+        if (cur !== 'teaToMe') bad.push(`${n}: T0 открыла «${cur}», ждали teaToMe`);
+        if (asked(s, 'GET', /\/tea\/bookings\/to-me$/).length !== 1) bad.push(`${n}: на входе GET /tea/bookings/to-me ${asked(s, 'GET', /\/tea\/bookings\/to-me$/).length}, ждали 1`);
+        if (!await s.p.$('#view [data-action="tea-tome-accept:9001"]')) bad.push(`${n}: у брони 9001 (pending, моя карточка) нет «Согласиться»`);
+        else {
+          await s.p.click('#view [data-action="tea-tome-accept:9001"]'); await s.p.waitForTimeout(400);
+          const acc = asked(s, 'POST', /\/tea\/bookings\/9001\/accept$/).length;
+          if (acc !== 1) bad.push(`${n}: POST /tea/bookings/9001/accept ${acc}, ждали 1 — согласие не ушло`);
+        }
+      }
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
     }
   }

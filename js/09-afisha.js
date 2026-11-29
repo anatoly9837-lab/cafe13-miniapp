@@ -969,10 +969,12 @@ function recipeFail(r) {
   // записи рецепта здесь нет вовсе (решение координатора, 22.10.2026).
   // Поручение без кнопки читается как упрёк.
   if (r.status === 404) return { none: true,
-    text: 'Рецепта пока нет. Его пишет бар или куратор направления.' };
+    // подпись объясняет, а не повторяет заголовок «Рецепта нет» (Cafe13KPG#391)
+    text: 'Его пишет бар или куратор направления.' };
   return { none: false, text: detail ? cap(detail) + (/[.!?]$/.test(detail) ? '' : '.') : failText(r) };
 }
 
+var RECIPE_MAX = 4000;   // NewRecipe.body max_length, api 13baa65 app/routers/bar.py:324
 function loadRecipe(pid) {
   if (!LIVE || !mayRecipe()) return;
   var gen = ++RECIPE.gen;

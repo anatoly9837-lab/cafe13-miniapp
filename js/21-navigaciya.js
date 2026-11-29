@@ -425,7 +425,7 @@ function render() {
   RENDERED = here;
   // полоса просмотра — и на экране входа, когда бог смотрит ЧУЖИМИ глазами: человек без членства теперь стартует на
   // просьбе (0.1), и без полосы владелец не видел бы, чьими глазами смотрит, и не вышел бы из просмотра
-  view.innerHTML = (bare() && !(TEST.on && TEST.as) ? '' : testStrip()) + (PROTO[current] || !LIVE && MS_DEMO[current] ? protoStrip() : '') +
+  view.innerHTML = (bare() && !(TEST.on && TEST.as) ? '' : testStrip()) + meStrip() + (PROTO[current] || !LIVE && MS_DEMO[current] ? protoStrip() : '') +
     SCREENS[frozen(current) ? 'frozen' : LIVE && !WIRED[current] && !PROTO[current] ? 'soon' : current](param);
   // вход на замороженный экран гаснет ПО СВОЙСТВУ, а не перечнем кнопок: любой [data-go] туда
   // (Cafe13KPG#510); облик — общий .btn[disabled]
@@ -946,14 +946,17 @@ function doAction(a) {
     if (a === 'book-retry') { bookLoad(); render(); return; }
     if (a === 'test-health') { loadHealth(); render(); return; }
     if (a === 'day-reload') { loadDay(); render(); return; }
-    if (a === 'test-on' && isGod()) { switchTo(true, null); loadPeople(); return; }
-    if (a === 'test-as' && isGod() && TEST.on && TEST.people) {
+    // вход и «Выбрать другого» — одно: открыть список, экран не переключать (#408)
+    if ((a === 'test-on' || a === 'test-pick') && isGod() && !TEST.busy) { TEST.pick = true; loadPeople(); render(); return; }
+    if (a === 'test-cancel') { TEST.pick = false; if (!TEST.on) TEST.people = null; render(); return; }
+    if (a === 'test-as' && isGod() && TEST.pick && TEST.people) {
       var who = TEST.people.filter(function (x) { return String(x.id) === arg; })[0];
       if (who) switchTo(true, who);
       return;
     }
-    if (a === 'test-self' && TEST.on) { switchTo(true, null); loadPeople(); return; }
     if (a === 'test-off' && TEST.on) { switchTo(false, null); return; }
+    // Cafe13KPG#455: свежий /me с другими правами — применить по нажатию и начать с домашнего экрана
+    if (a === 'me-apply' && ME_NEW) { var nm = ME_NEW; applyMe(nm); if (!TEST.on) SELF = nm.roles; go(homeOf()); return; }
     if (a.slice(0, 2) === 'b-') {
       if (BOOK.busy) return;
       bookGrab();
