@@ -30,7 +30,7 @@
 |---|---|---|
 | `R11` кнопка в шапке | `problem.fix` | `.icon-btn` `#fix`, `aria-label` `Доработка`, значок `ICON.fix` — карандаш |
 | заголовок | `problem.title` | `Доработка` — **`Д5`** |
-| `R12` откуда | `problem.from` | `.small` `Экран «{title}» · {version}` — `{title}` из `TITLES[ключ]` (иначе сам ключ), `{version}` = `client_version` — **`Д6`** |
+| `R12` откуда | `problem.from` | `.small` `Экран «{title}» · {version}` — `{title}` — слово `problem.screen.<ключ>`, затем `TITLES[ключ]`; пустое слово не годится; иначе ключ — для экрана, которого нет в каталоге (новый или служебный) (Cafe13KPG#1157, решение координатора 7256729677), `{version}` = `client_version` — **`Д6`** |
 | `R1` поле | `problem.text.label` | `.field` → `label` `Что доработать`; `textarea`, 6 строк, `maxlength` 4000 |
 | `R2` под полем | `problem.text.note` | `.small` `Что нажали, что увидели и чего ждали.` |
 | `R3` под «Фото» | `problem.shotNote` | `.small` `До трёх снимков экрана.` — **`Д3`**, вместо `foto.note` |

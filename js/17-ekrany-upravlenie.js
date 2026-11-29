@@ -827,6 +827,14 @@ var PRB_MAX = 4000;
 function mayProblem() { return LIVE && !TEST.on && (grant('art_director') || grant('ops_director')); }
 // версия клиента для сервера — ТОЛЬКО `v` и число из начала VERSION («v249»), не вся строка (в ней название и дата)
 function clientVersion() { var m = /^v[0-9]{1,6}(?=\s|$)/.exec(VERSION); return m ? m[0] : ''; }
+// R12 (Cafe13KPG#1157): название экрана для формы. Первым — слово словаря `problem.screen.<ключ>`: у teaMaster и
+// teaBookReq TITLES — геттер имени из шапки (данные, Д6), у home/guest шапки-слова нет вовсе. Пустое или из пробелов
+// слово не годится (иначе «Экран « »») — идём дальше: TITLES, и последней страховкой сам ключ — для экрана вне каталога
+function prbTitle(k) {
+  var d = SLOVA[LANG], w = 'problem.screen.' + k;
+  var s = d && Object.prototype.hasOwnProperty.call(d, w) && typeof d[w] === 'string' ? d[w].trim() : '';
+  return s || (typeof TITLES[k] === 'string' ? TITLES[k].trim() : '') || k;
+}
 // R11: видна по праву, не на экранах входа и не на самой форме; экран вне WIRED — кнопки нет
 function fixShown() { return mayProblem() && !bare() && current !== 'problem' && !closed('problem'); }
 function fixButton() {
@@ -877,8 +885,8 @@ Object.assign(SCREENS, {
     if (PRB.sent) return '<div class="card"><div class="col"><b>' + esc(slovo('problem.sent')) + '</b>' +
         '<span class="small">' + esc(slovo('problem.sentNote')) + '</span></div></div>' +
       '<button type="button" class="btn quiet" data-action="prb-back">' + esc(slovo('problem.back')) + '</button>';
-    // R12 (Д6): название — из статической TITLES, не из шапки (шапка бывает данными: имя мастера, название бизнеса)
-    var from = slovo('problem.from', { title: TITLES[PRB_FROM.s] || PRB_FROM.s, version: clientVersion() });
+    // R12 (Д6): название — prbTitle (словарь, затем статическая TITLES), не из шапки (шапка бывает данными: имя мастера, название бизнеса)
+    var from = slovo('problem.from', { title: prbTitle(PRB_FROM.s), version: clientVersion() });
     return '<span class="small">' + esc(from) + '</span>' +
       '<div class="mf">' +
       '<div class="field"><label for="prb-text">' + esc(slovo('problem.text.label')) + '</label>' +
