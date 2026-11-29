@@ -133,6 +133,37 @@ var SLOVA = {
     'masterStats.loading': 'Загружаем статистику…',          // клиент
     'masterStats.denyTitle': 'Сюда нельзя',                   // клиент
     'masterStats.denyNote': 'Статистику мастера видит тот, кто ведёт свои ивенты.',   // клиент
+    // шаг 36, myStats — рецепт `_docs/recept/ekran/36/myStats.md` (#403); форма — api#195 (`/stats/me`, бой 38c5c28 stats.py:195)
+    'myStats.door': 'Моя статистика',
+    'myStats.title': 'Моя статистика',
+    'myStats.period.day': 'День',
+    'myStats.period.week': 'Неделя',
+    'myStats.period.month': 'Месяц',
+    'myStats.period.dayLabel': '{date}',
+    'myStats.period.weekLabel': 'Неделя {from}–{to}',
+    'myStats.period.monthLabel': '{month} {year}',
+    'myStats.period.prev': 'Предыдущий период',               // клиент
+    'myStats.period.next': 'Следующий период',                // клиент
+    'myStats.period.clockNote': 'Записи считаются по дню ивента, пополнения — по дню зачисления.',
+    'myStats.events.title': 'Мои записи',
+    'myStats.events.count': 'Записей',
+    'myStats.events.spent': 'Оплачено',
+    'myStats.events.none': 'Записей в этом периоде не было.',
+    'myStats.topups.title': 'Пополнения',
+    'myStats.topups.amount': 'Пополнено',
+    'myStats.topups.count': 'Пополнений',
+    'myStats.topups.none': 'Пополнений в этом периоде не было.',
+    'myStats.money.title': 'Мой счёт',                        // клиент: у карточки D заголовка в рецепте нет
+    'myStats.money.balance': 'На счёте',
+    'myStats.money.nowNote': 'На счёте — на сегодня, а не за период.',
+    'myStats.list.title': 'Ивенты периода',
+    'myStats.list.row': '{date}',
+    'myStats.noData': 'нет данных',
+    'myStats.error': 'Статистика не загрузилась.',
+    'myStats.retry': 'Повторить',
+    'myStats.loading': 'Загружаем статистику…',               // клиент
+    'myStats.denyTitle': 'Сюда нельзя',                       // клиент
+    'myStats.denyNote': 'Свою статистику видит тот, кто вошёл в приложение.', // клиент: вне Telegram
     // шаг 34, eventReport — рецепт `_docs/recept/ekran/34/eventReport.md` (#400): ОДИН отчёт на все страницы статистики
     'eventReport.title': 'Отчёт по ивенту',                   // клиент: заголовок до ответа сервера
     'eventReport.when': '{date}, {time} · {place}',
