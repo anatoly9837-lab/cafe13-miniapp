@@ -108,7 +108,7 @@ main d6ea79b), **в бою её нет до выкладки** (бой 410f240: 
 **Признак сборки** (ВХОЖДЕНИЯ):
 `rg -c 'partnerStats.door' js/` — **сегодня 0, обязано стать 2**;
 `rg -c 'partnerStats.noData' js/` — **сегодня 0, обязано стать 2**;
-`python3 -I tools/v-oblasti.py <файл экрана> partnerStats '70'` — **обязано быть 0**;
+`python3 -I tools/v-oblasti.py <файл экрана> partnerStats '70'` — **обязано стать 0**;
 `rg -c 'eventReport.money.cashNote' js/` — **остаётся 2**.
 
 **Проверки** — по ветвям (три блока, выбор бизнеса) и одна сверх — на ключи:
