@@ -399,6 +399,9 @@ var WIRED = { home: 1, pass: 1, consent: 1, consentFull: 1, demo: 1, topup: 1, p
               // Cafe13KPG#1078: «Новое мероприятие» оттаяло — заморозка 28.10 (#510) держалась на рамке членства, снятой 24.11.
               // Право — mayCreateEvent(), сервер в бою 410f240 судит то же `_may_create` (events.py:191)
               eventNew: 1,
+              // Cafe13KPG#1152, api db6dbbd + 38c5c28, миграции 063+064: «Сообщить о проблеме» — дверь R0 на «Управлении»
+              // у art_director|ops_director (mayProblem); POST /problems в бою 38c5c28
+              problem: 1,
               // шаг 24 (Cafe13KPG#555): касса — вкладка и карточка человека. Фича 8 (Cafe13KPG#1009, №38 «а», рецепт
               // popolnenie/tillTopup): tillMembership УШЁЛ — членство не продаётся (api #179: 410); tillTopup оттаял (№47 «а»)
               staff: 1, tillPerson: 1, tillTopup: 1,

@@ -16240,6 +16240,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   if (part(2)) try {
     const n = 'problem-dver-art', o = {};
     const s = await prbOpen(prbMe(['art_director']), o, false);
+    await s.p.evaluate(() => { delete WIRED.problem; });   // problem в WIRED с Cafe13KPG#1152 — охрану closed() судим снятием в странице
     if (await prbDoor(s) !== null) bad.push(`${n}: дверь «Сообщить о проблеме» есть, пока problem вне WIRED — ведёт в «ещё не подключено»`);
     await s.p.evaluate(() => { WIRED.problem = 1; });
     const d = await prbDoor(s);
@@ -16252,6 +16253,28 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     }
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-dver-boj: дверь открыта КОДОМ (WIRED в js/02, Cafe13KPG#1152), без подмены в странице: art_director и
+  // ops_director видят R0 и входят в форму; роли без mayProblem (член клуба, admin, куратор) двери не видят. Отправки нет
+  if (part(1)) try {
+    const n = 'problem-dver-boj';
+    for (const r of ['art_director', 'ops_director']) {
+      const s = await prbOpen(prbMe([r]), {}, false);
+      if (await s.p.evaluate(() => WIRED.problem) !== 1) bad.push(`${n}: в коде нет problem в WIRED (${r})`);
+      const d = await prbDoor(s);
+      if (d === null || !d.includes('Сообщить о проблеме')) bad.push(`${n}: у ${r} на «Управлении» нет двери «Сообщить о проблеме» без подмены WIRED (${d})`);
+      else {
+        await s.p.click('#view [data-go="problem"]'); await s.p.waitForTimeout(200);
+        const v = await prbView(s);
+        if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: у ${r} дверь открыла «${v.cur}» без поля #prb-text`);
+      }
+      await s.ctx.close();
+    }
+    for (const [who, me] of [['член клуба', prbMe([])], ['admin', prbMe(['admin'])], ['куратор', prbMe(['curator'])]]) {
+      const s = await prbOpen(me, {}, false);
+      if (await prbDoor(s) !== null) bad.push(`${n}: у «${who}» (без mayProblem) на «Управлении» есть дверь «Сообщить о проблеме»`);
+      await s.ctx.close();
+    }
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   if (part(1)) try {
     const n = 'problem-dver-ops', o = {};
