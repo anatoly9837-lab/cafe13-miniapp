@@ -908,14 +908,39 @@ function confirmReceived() {
 }
 
 var ME_GEN = 0;
+/* Свежий /me с ДРУГИМИ правами (Cafe13KPG#455): роль или выданные роли не те, что применены на старте.
+   Применять посреди сеанса нельзя — сменится панель вкладок и экран под пальцем; поэтому ответ лежит
+   здесь, над экраном строка «обновите», и применяется он только нажатием. Любое полное применение
+   (applyMe: старт, переключение теста) его снимает. */
+var ME_NEW = null;
+function accessSig(x) {
+  return JSON.stringify([x.role, (x.grants || []).map(function (g) { return g.role + ':' + (g.dir == null ? '' : g.dir); }).sort()]);
+}
+function meStrip() {
+  if (!LIVE || !ME_NEW || bare()) return '';
+  return '<div class="card me-new"><div class="row"><span class="col"><b>Ваши права в клубе изменились</b>' +
+    '<span class="small">Нажмите «Обновить» — новые права применятся без перезагрузки.</span></span>' +
+    '<button type="button" class="btn mini" data-action="me-apply">Обновить</button></div></div>';
+}
 function refreshMe() {
   // поздний ответ прежнего перечитывания молчит: свежее уже в пути
-  var gen = ++ME_GEN;
+  var gen = ++ME_GEN, who = WHO;
   api('GET', '/me').then(function (r) {
     if (gen !== ME_GEN) return;
     var me = r.status === 200 ? fromMe(r.data) : null;
     // не ответил — остаток остаётся прежним, а не обнуляется: известное не затирается пустым (Cafe13KPG#638)
     if (!me || !DATA.member) return;
+    // ответ о прежнем человеке после переключения теста — не о нём
+    if (who !== WHO || TEST.busy) return;
+    var had = !!ME_NEW;
+    ME_NEW = accessSig(me) !== accessSig(DATA) ? me : null;
+    // строка встаёт над экраном без перерисовки: набранное в полях остаётся (render её сохранит — meStrip)
+    var view = document.getElementById('view'), strip = view && view.querySelector('.me-new');
+    if (ME_NEW && !had && view && !strip) {
+      var ts = view.querySelector('.test-strip');      // порядок тот же, что у render: полоса теста выше
+      if (ts) ts.insertAdjacentHTML('afterend', meStrip()); else view.insertAdjacentHTML('afterbegin', meStrip());
+    }
+    if (!ME_NEW && strip) strip.remove();
     var was = DATA.member.balance;
     DATA.member.balance = me.member.balance;
     if (was === me.member.balance) return;
@@ -957,8 +982,11 @@ window.addEventListener('focus', onReturn);
    полосой над каждым экраном — иначе запись глазами куратора легко
    принять за настоящую.
    Право на солнышко — по СВОИМ ролям (SELF), а не по ролям того, чьими
-   глазами смотрим: иначе из просмотра куратора не вернуться. */
-var TEST = { on: false, as: null, people: null, fail: '', health: '', busy: false };
+   глазами смотрим: иначе из просмотра куратора не вернуться.
+   ВХОД В ТЕСТ = ВЫБОР ЧЕЛОВЕКА (слово владельца 27.10.2026, Cafe13KPG#408: «в тест нельзя заходить без роли
+   (человека)»). Состояния «Вы сами» нет: «Войти» только открывает список (pick), а тестовым экран становится
+   нажатием на человека. Цена названа в карточке: тестовую базу СОБОЙ не посмотреть — нужен человек с ролями. */
+var TEST = { on: false, as: null, pick: false, people: null, fail: '', health: '', busy: false };
 var SELF = [];
 
 function personWords(p) {
@@ -989,7 +1017,7 @@ function loadHealth() {
 }
 function loadPeople() {
   TEST.people = null; TEST.fail = '';
-  api('GET', '/act-as/people').then(function (r) {
+  api('GET', '/act-as/people', undefined, { on: true, as: null }).then(function (r) {
     var detail = detailOf(r);
     var ppl = r.status === 200 ? fromPeople(r.data) : null;
     if (ppl) TEST.people = ppl;
@@ -1029,6 +1057,7 @@ function switchTo(on, as) {
     peopleReset(); PEOPLE.card = null; PEOPLE.list = null; PEOPLE.fail = ''; PEOPLE.gen++;
     cardReset(); CARDS.list = null; CARDS.fail = ''; CARDS.gen++;
     if (!on) TEST.people = null;
+    TEST.pick = false;
     applyMe(me);
     haptic('ok');
     go(startScreen());
@@ -1037,10 +1066,10 @@ function switchTo(on, as) {
 function testStrip() {
   if (!LIVE || !TEST.on) return '';
   return '<div class="test-strip"><span class="col"><b>Тестовая база</b><span class="small">' +
-    (TEST.as ? 'Смотрите как ' + esc(TEST.as.name) + ' · ' + esc(TEST.as.what) : 'Вы сами') +
-    ' · деньги ненастоящие</span></span>' +
-    (TEST.busy ? '' : TEST.as ? '<button type="button" class="btn mini" data-action="test-self">Выйти из просмотра</button>'
-                              : '<button type="button" class="btn mini" data-action="test-off">Выйти из теста</button>') +
+    (TEST.as ? 'Смотрите как ' + esc(TEST.as.name) + ' · ' + esc(TEST.as.what) + ' · ' : '') +
+    'деньги ненастоящие</span></span>' +
+    // одна кнопка: «Выйти из просмотра» оставляла тест без человека — то самое снятое состояние (#408)
+    (TEST.busy ? '' : '<button type="button" class="btn mini" data-action="test-off">Выйти из теста</button>') +
   '</div>';
 }
 
