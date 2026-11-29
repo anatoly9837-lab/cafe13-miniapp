@@ -6077,14 +6077,17 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     if (statePosts(s).length !== 1) bad.push(`queue-busy: ${statePosts(s).length} нажатий ушло`);
     await s.ctx.close();
   }
-  // Сервер отказал — причина как есть, не «готово».
+  // Сервер отказал — причина как есть, не «готово». Текст — единственный 409 ручки смены
+  // состояния в бою 1740f06 (app/routers/bar.py, POST /bar/orders/{id}/state): «из «X» нельзя в «Y»»;
+  // заказ успел уйти дальше. Ожидание — те же слова побайтно: строчная буква и без точки (22/barQueue.md «как есть»).
   if (part(1)) {
+    const Q409 = 'из «served» нельзя в «ready»';
     const s = await open(true, true, json(200, BARMAN), null, null, null,
-      queue({ state: json(409, { detail: 'на счёте гостя не хватает — он пополняет у хостес' }) }));
+      queue({ state: json(409, { detail: Q409 }) }));
     await toQueue(s);
     await s.p.click('[data-action="q-ready:2"]');
     await s.p.waitForTimeout(250);
-    if (!(await s.view()).includes('На счёте гостя не хватает — он пополняет у хостес')) bad.push('queue-409: причина не показана');
+    if (!(await s.view()).includes(Q409)) bad.push('queue-409: причина не показана');
     await s.ctx.close();
   }
   // Куратор/админ: суммы, если пришли, видны построчно.
