@@ -2088,9 +2088,11 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
         // кадр E46е (#882): ровно одна группа «Бизнесы»; прав главы, пополнений и мастеров у него нет.
         // Шаг 13 (рецепт `_docs/recept/ekran/13/manage.md`, R3): в той же группе под «Бизнесами клуба» — «Заявки в партнёры»
         // №125 (cafe13-api#250): над «Бизнесами» — «Мастера» → «Карточки чайных мастеров» (очередь карточек у ОД)
+        // #1152 дверь (miniapp#537, problem в WIRED): под «Бизнесами» — «Команде» → «Сообщить о проблеме» (право mayProblem у ОД)
         if (JSON.stringify(g) !== JSON.stringify([{ label: 'Мастера', items: ['Карточки чайных мастеров'] },
-                                                  { label: 'Бизнесы', items: ['Бизнесы клуба', 'Заявки в партнёры'] }]))
-          bad.push(`${n}: на «Управлении» у операционного директора ${JSON.stringify(g)}, ждали «Мастера» → «Карточки чайных мастеров» и «Бизнесы» → «Бизнесы клуба», «Заявки в партнёры» (кадр E46е, рецепт 13/manage, №125)`);
+                                                  { label: 'Бизнесы', items: ['Бизнесы клуба', 'Заявки в партнёры'] },
+                                                  { label: 'Команде', items: ['Сообщить о проблеме'] }]))
+          bad.push(`${n}: на «Управлении» у операционного директора ${JSON.stringify(g)}, ждали «Мастера» → «Карточки чайных мастеров», «Бизнесы» → «Бизнесы клуба», «Заявки в партнёры» и «Команде» → «Сообщить о проблеме» (кадр E46е, рецепт 13/manage, №125, дверь #1152)`);
         if ((await s.view()).includes('Сюда нельзя')) bad.push(`${n}: «Управление» отказало операционному директору`);
         await s.p.screenshot({ path: `${OUT}/live-${n}.png` });
       }
@@ -16272,6 +16274,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
   if (part(2)) try {
     const n = 'problem-dver-art', o = {};
     const s = await prbOpen(prbMe(['art_director']), o, false);
+    await s.p.evaluate(() => { delete WIRED.problem; });   // problem в WIRED с Cafe13KPG#1152 — охрану closed() судим снятием в странице
     if (await prbDoor(s) !== null) bad.push(`${n}: дверь «Сообщить о проблеме» есть, пока problem вне WIRED — ведёт в «ещё не подключено»`);
     await s.p.evaluate(() => { WIRED.problem = 1; });
     const d = await prbDoor(s);
@@ -16284,6 +16287,28 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     }
     if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
     await s.ctx.close();
+  } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
+  // problem-dver-boj: дверь открыта КОДОМ (WIRED в js/02, Cafe13KPG#1152), без подмены в странице: art_director и
+  // ops_director видят R0 и входят в форму; роли без mayProblem (член клуба, admin, куратор) двери не видят. Отправки нет
+  if (part(1)) try {
+    const n = 'problem-dver-boj';
+    for (const r of ['art_director', 'ops_director']) {
+      const s = await prbOpen(prbMe([r]), {}, false);
+      if (await s.p.evaluate(() => WIRED.problem) !== 1) bad.push(`${n}: в коде нет problem в WIRED (${r})`);
+      const d = await prbDoor(s);
+      if (d === null || !d.includes('Сообщить о проблеме')) bad.push(`${n}: у ${r} на «Управлении» нет двери «Сообщить о проблеме» без подмены WIRED (${d})`);
+      else {
+        await s.p.click('#view [data-go="problem"]'); await s.p.waitForTimeout(200);
+        const v = await prbView(s);
+        if (v.cur !== 'problem' || v.field === null) bad.push(`${n}: у ${r} дверь открыла «${v.cur}» без поля #prb-text`);
+      }
+      await s.ctx.close();
+    }
+    for (const [who, me] of [['член клуба', prbMe([])], ['admin', prbMe(['admin'])], ['куратор', prbMe(['curator'])]]) {
+      const s = await prbOpen(me, {}, false);
+      if (await prbDoor(s) !== null) bad.push(`${n}: у «${who}» (без mayProblem) на «Управлении» есть дверь «Сообщить о проблеме»`);
+      await s.ctx.close();
+    }
   } catch (e) { bad.push(`problem: ПРОВЕРКА НЕ ВЫПОЛНЕНА — случай оборвался (${String(e && e.message).split('\n')[0]})`); }
   if (part(1)) try {
     const n = 'problem-dver-ops', o = {};
