@@ -59,8 +59,10 @@ Object.assign(SCREENS, {
         waitMark(PR.pending) + svg(ICON.chev, 'chev') + '</button></div>' : '';
     // #1152: «Сообщить о проблеме» — своей группой последней, у art_director и ops_director (без админа: сервер ему 403)
     var prb = problemEntry();
-    if (!mayPeople()) return money_ + art + biz + prb;
-    return '<div class="group"><span class="label">Кто в клубе</span>' +
+    // весть R9 после отправки замечания (рецепт problem.md): «Управление» — экран выхода, весть рисуется здесь
+    var fl = FLASH ? flash() : '';
+    if (!mayPeople()) return fl + money_ + art + biz + prb;
+    return fl + '<div class="group"><span class="label">Кто в клубе</span>' +
       '<button type="button" class="listitem" data-go="joinQueue"><span class="grow"><b>Заявки на доступ</b>' +
         '<span class="small">' + waitSub(wait, 'Кто просится в клуб') + '</span></span>' +
         waitMark(wait) + svg(ICON.chev, 'chev') + '</button>' +
