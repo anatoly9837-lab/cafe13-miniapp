@@ -342,6 +342,55 @@ const LIVE_SHOTS = [
        state: 'done', bookings: { count: 4, places: 10, unlimited: false }, full: true,
        money: { book: 'club_ledger', collected: '1200.00', distributed: true, master: '1020.00', club: '180.00' },
        slot_fee: '100.00' } }],
+  /* статистика шагов 33, 35, 36 (Cafe13KPG#1158/#1159/#1160, решение coordinator-3 7260584692: прибор сверки обязан дать
+     приговор, а не «в съёмке экрана нет»). ⚠ ВСЕ ТРИ ВНЕ WIRED: дверь открывает координатор отдельной строкой, а закрытый
+     экран в живом режиме рисует «ещё не подключено». Поэтому десятое поле `'дверь съёмкой'`: съёмка вписывает экран в
+     WIRED В СТРАНИЦЕ (как случаи live.cjs `wire33/35/36`) и пишет это в роль вида. Пометка ПАДАЕТ, когда экран уже в
+     WIRED: снимок перестал бы отличаться от боя, а подпись врала бы — снять пометку вместе с дверью. Фикстуры — заглушки
+     `OS_RESP`, `PS_RESP`, `MY_RESP` из tools/live.cjs; форму сверяет страж формы (снимки `stats-ops-month-closed`,
+     `stats-partner-closed`, `stats-me`, `partner-directions`). */
+  ['95-ops-stats', 'opsStats', null, 'Анна Ли', 'Клуб · ответственность',
+   'Статистика бизнесов у операционного директора (шаг 33, рецепт `_docs/recept/ekran/33/opsStats.md`): переключатель ' +
+   'периода, бизнесы клуба с партнёром и долями, разнесённые месяцы, свой счёт процента. ⚠ Снимок ЖИВОГО режима на ' +
+   'фикстуре, экран ВНЕ WIRED — дверь открыта съёмкой в странице, в бою её открывает координатор. Числа и имена — заглушка ' +
+   '`OS_RESP` из `tools/live.cjs`. Признак — «Анна Ли»: партнёр из фикстуры `/stats/ops`, без неё экран печатал бы «не загрузилось».',
+   [{ role: 'ops_director', direction_id: null }],
+   { '/stats/ops': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       businesses: [{ id: 3, title: 'Чайная', partner_id: 9003, partner: 'Анна Ли', share_club: '70.00', share_partner: '30.00', revenue: '4200.00' },
+                    { id: 4, title: 'Керамика', partner_id: 9004, partner: 'Иван Пак', share_club: '60.00', share_partner: '40.00', revenue: '1500.00' }],
+       months: [{ direction_id: 3, title: 'Чайная', period_start: '2026-10-31T17:00:00+00:00', net_base: '3000.00', partner_pct: '30.00',
+                  partner: '900.00', ops: '90.00', club: '2010.00' }],
+       money: { book: 'club_ledger', pct: '3.00', accrued: '90.00', accrued_count: 1, balance: '270.00' } } },
+   null, 'дверь съёмкой'],
+  ['96-partner-stats', 'partnerStats', null, 'Зачислено по', 'Бизнес-партнёр',
+   'Статистика бизнеса у партнёра (шаг 35, рецепт `_docs/recept/ekran/35/partnerStats.md`): переключатель периода, продажи, ' +
+   'доли закрытого месяца и кошелёк бизнеса. Бизнес один — выбора нет (он с двух). ⚠ Снимок ЖИВОГО режима на фикстуре, экран ' +
+   'ВНЕ WIRED — дверь открыта съёмкой в странице, в бою её открывает координатор. Числа — заглушка `PS_RESP` из ' +
+   '`tools/live.cjs`. Признак — «Зачислено по»: строка кошелька рисуется только по пришедшему ответу `/stats/partner`.',
+   [],
+   { '/partner/directions': { directions: [{ id: 7, title: 'Кофейня', active: true, paid_till: '2026-12-01T17:00:00+00:00', workers: 1,
+                                             wallet: '14854.00', wallet_through: '2026-11-30T17:00:00+00:00' }] },
+     '/stats/partner': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       business: { id: 7, title: 'Кофейня' },
+       sales: { book: 'ledger', revenue: '52340.00', opex: '31120.00', net: '21220.00' },
+       shares: { closed: true, partner: '14854.00', club: '5730.00', ops: '636.00', share_partner_pct: '70.00' },
+       wallet: '14854.00', wallet_through: '2026-11-30T17:00:00+00:00' } },
+   null, 'дверь съёмкой'],
+  ['97-my-stats', 'myStats', null, 'Утро с гонгом', 'Член клуба',
+   'Своя статистика (шаг 36, рецепт `_docs/recept/ekran/36/myStats.md`): переключатель периода, ивенты и траты, пополнения, ' +
+   'свой счёт и ивенты периода списком. ⚠ Снимок ЖИВОГО режима на фикстуре, экран ВНЕ WIRED — дверь открыта съёмкой в ' +
+   'странице, в бою её открывает координатор. Числа и названия — заглушка `MY_RESP` из `tools/live.cjs`. Признак — «Утро с ' +
+   'гонгом»: строка списка из фикстуры `/stats/me`, без неё экран печатал бы «не загрузилось».',
+   [],
+   { '/stats/me': {
+       period: { kind: 'month', start: '2026-10-31T17:00:00+00:00', end: '2026-11-30T17:00:00+00:00' },
+       events: { count: 2, spent: '1150.00' }, topups: { count: 2, amount: '2800.00' },
+       money: { book: 'ledger', balance: '3000.00' },
+       list: [{ id: 62, title: 'Чайная церемония', starts_at: '2026-11-29T12:00:00+00:00', paid: '700.00' },
+              { id: 61, title: 'Утро с гонгом', starts_at: '2026-11-24T03:00:00+00:00', paid: '450.00' }] } },
+   null, 'дверь съёмкой'],
   /* ⚠ `membership` (рецепт bez-daty/membership.md, №77) НЕ снимается, и это замер, а не пропуск: рецепт описывает
      `membershipLive()` — карточку своего членства, а в живом режиме экран закрыт (`closed`: его нет в WIRED, кадр —
      «ещё не подключено»; прогон съёмки 29.11 16:03Z). Демо рисует ДРУГОЙ вид — уровни без своего членства, и его
@@ -724,7 +773,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       HapticFeedback: { notificationOccurred: function () {}, selectionChanged: function () {} },
       BackButton: { onClick: function () {}, offClick: function () {}, show: function () {}, hide: function () {} },
       MainButton: { setText: function () {}, show: function () {}, hide: function () {}, onClick: function () {}, offClick: function () {} } } };`;
-    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок] of LIVE_SHOTS) {
+    for (const [name, screen, prm, marker, group, caption, roles, ручки, щелчок, дверь] of LIVE_SHOTS) {
       const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ru-RU' });
       await lctx.clock.setFixedTime(new Date(FIXED_NOW));
       await lctx.addInitScript(() => { try { localStorage.setItem('cafe13.consent', '0.1'); } catch (e) {} });
@@ -747,6 +796,11 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       await lp.goto('file:///app/index.html', { waitUntil: 'networkidle' });
       const живой = await lp.evaluate(() => typeof API_ON !== 'undefined' && API_ON === true && LIVE === true);
       if (!живой) bad.push(name + ': живой режим не включился (API_ON/LIVE ложны) — снимок был бы демо');
+      if (дверь === 'дверь съёмкой') {
+        // экран вне WIRED: вписать в странице, как случаи live.cjs; уже вписанный — пометка устарела и обязана краснеть
+        if (await lp.evaluate(s => !!WIRED[s], screen)) bad.push(name + ': «' + screen + '» уже в WIRED — пометку «дверь съёмкой» снять вместе с подписью');
+        await lp.evaluate(s => { WIRED[s] = 1; }, screen);
+      } else if (дверь) bad.push(name + ': десятое поле «' + дверь + '» не знаю — знаю только «дверь съёмкой»');
       if (щелчок) {
         // вход щелчком с «Клуба»: экран без прямого входа (myBiz) — как у человека, и открыться обязан именно он
         await lp.evaluate(() => go('home'));
@@ -760,7 +814,7 @@ if (!/^ru_RU/.test(process.env.LC_ALL || process.env.LANG || '')) {
       if (t.indexOf(marker) === -1) bad.push(name + ': признака «' + marker + '» на экране нет (взято: ' + t.slice(0, 60).replace(/\s+/g, ' ') + '…)');
       if (безФикстуры.length) console.log('  ' + name + ': ручки без фикстуры (ответ 404): ' + [...new Set(безФикстуры)].join(', '));
       await shot(name, lp);
-      разметка[name] = { экран: screen, довод: prm || null, роль: 'живой: ' + roles.map(r => typeof r === 'string' ? r : r.role + '@' + r.direction_id).join('+'), тема: 'светлая', классы: await классы(lp) };
+      разметка[name] = { экран: screen, довод: prm || null, роль: 'живой: ' + roles.map(r => typeof r === 'string' ? r : r.role + '@' + r.direction_id).join('+') + (дверь ? ' · ' + дверь + ' (WIRED в странице)' : ''), тема: 'светлая', классы: await классы(lp) };
       manifest.push({ file: name + '.png', group, caption, screen });
       await lctx.close();
     }
