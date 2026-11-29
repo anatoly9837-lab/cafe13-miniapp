@@ -841,7 +841,7 @@ Object.assign(SCREENS, {
     var K = '<div class="card"><b>' + esc(slovo('opsStats.biz.title')) + '</b>' + (!s.biz.length
         ? '<span class="small">' + esc(slovo('opsStats.biz.none')) + '</span>'
         : '<div class="rows">' + s.biz.map(function (b) {
-          return '<div data-biz="' + b.id + '"><span class="grow"><b class="clamp1">' + esc(b.title) + '</b>' +
+          return '<div data-biz="' + b.id + '"><span class="grow col"><b class="clamp1">' + esc(b.title) + '</b>' +
             '<span class="small">' + esc(b.partner === null ? slovo('opsStats.biz.noPartner') : slovo('opsStats.biz.row', { partner: b.partner })) + '</span></span>' +
             osNum(b.revenue, true) + '</div>';
         }).join('') + '</div>') + '</div>';
@@ -855,7 +855,7 @@ Object.assign(SCREENS, {
         : '<div class="rows">' + s.months.map(function (m) {
           // месяц — из period_start в поясе клуба (bmMonth), а не из `month` сервера (Cafe13KPG#961)
           var det = { net: osNum(m.net, true, true), partner: osNum(m.partner, true, true), pct: osNum(m.pct, false, true), ops: osNum(m.ops, true, true) };
-          return '<div><span class="grow"><span class="small">' + esc(slovo('opsStats.months.row', { month: bmMonth(m.at), title: m.title })) + '</span>' +
+          return '<div><span class="grow col"><span class="small">' + esc(slovo('opsStats.months.row', { month: bmMonth(m.at), title: m.title })) + '</span>' +
             '<span class="small">' + esc(m.ops === null ? slovo('opsStats.months.opsNone', det) : slovo('opsStats.months.detail', det)) + '</span></span>' +
             osNum(m.club, true) + '</div>';
         }).join('') + '</div>') + '</div>';
