@@ -936,3 +936,8 @@ body.has-main .dup-main { display: none; }
 /* закрытая полоса — НЕ кнопка (цитата 10 владельца: занятое не выбирается), только причина */
 .tband.off { background: var(--paper); color: var(--muted); cursor: default; }
 button.daynote { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+
+/* «Готово» над клавиатурой без клавиши возврата — цифровые поля и textarea (Cafe13KPG#1175, js/21-navigaciya.js kbdDone).
+   bottom ставит kbdPlace по visualViewport; выше вкладок (z-index 10), справа — где на iPhone «Готово» и ждут */
+#kbd-done { position: fixed; right: 12px; bottom: 0; z-index: 30; margin-bottom: 8px; }
+#kbd-done[hidden] { display: none; }
