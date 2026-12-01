@@ -11622,14 +11622,17 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
       await s.ctx.close();
     }
 
-    // ── роль и направление в чипе (Cafe13KPG#869): подпись роли `bar` САМА с « · » («Бар · исполнитель»), поэтому
-    // направление клеится скобками — между ролью и направлением ровно ОДИН разделитель. ⚠ Фикстура нарочно берёт роль,
-    // чья подпись содержит « · »: на curator/staff/head старая склейка неотличима от новой — зелёное там не различает
+    // ── роль и направление в чипе (Cafe13KPG#869): подпись роли может САМА нести « · », поэтому
+    // направление клеится скобками — между ролью и направлением ровно ОДИН разделитель. ⚠ Подпись с « · » случаю нужна:
+    // на подписи без точки старая склейка неотличима от новой — зелёное там не различает. До Cafe13KPG#1170 такой была
+    // подпись `bar`; с «Работник направления» точки нет ни у одной роли, и подпись с точкой ставит в страницу СЛУЧАЙ
+    // (ROLE_NAME — глобальная var, `roleWords` читает её при рисовании) — склейку судит код, а не словарь
     {
       const n = 'people-rol-napravlenie';
       const R = clone(ROSTER);
       R.people[1].roles = [{ id: 44, role: 'bar', direction_id: 12, direction: 'Кофейня', granted_at: '2026-10-20T10:00:00+00:00' }];
       const s = await peopleCase(OWNER, { people: json(200, R) });
+      await s.p.evaluate(() => { ROLE_NAME.bar = 'Роль · уточнение'; });
       if (!(await toPeople(s))) bad.push(`${n}: нет входа «Члены клуба»`);
       else {
         await pokazhi(s, 1);
@@ -11644,6 +11647,27 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
           const tail = chip.slice(want.length);
           if ((tail.match(/ · /g) || []).length) bad.push(`${n}: после подписи роли в чипе ещё « · » («${tail}») — разделителей между ролью и направлением больше нуля точек`);
         }
+      }
+      if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+      await s.ctx.close();
+    }
+
+    // ── подпись роли `bar` — «Работник направления» (слово владельца 01.12.2026, Cafe13KPG#1170). Роль выдаётся НА
+    // направление, и прежняя подпись (бар, точка, «исполнитель») называла бар при любом. Ожидание — ЛИТЕРАЛ, не ROLE_NAME.bar:
+    // иначе возврат прежнего слова в словарь случай бы не заметил. Направление нарочно не «Бар» — «Китайский чай»
+    {
+      const n = 'people-rol-bar-slovo';
+      const R = clone(ROSTER);
+      R.people[1].roles = [{ id: 45, role: 'bar', direction_id: 13, direction: 'Китайский чай', granted_at: '2026-10-20T10:00:00+00:00' }];
+      const s = await peopleCase(OWNER, { people: json(200, R) });
+      if (!(await toPeople(s))) bad.push(`${n}: нет входа «Члены клуба»`);
+      else {
+        await pokazhi(s, 1);
+        const chips = await s.p.$$eval(`${card(s, 1)} .chip`, e => e.map(x => x.textContent.trim()));
+        if (!chips.length) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — в карточке нет ни одного чипа`);
+        else if (!chips.includes('Работник направления (Китайский чай)'))
+          bad.push(`${n}: нет чипа «Работник направления (Китайский чай)» (${JSON.stringify(chips)})`);
+        if (chips.some(x => /^Бар · /.test(x))) bad.push(`${n}: прежняя подпись роли на экране (${JSON.stringify(chips)})`);
       }
       if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
       await s.ctx.close();
