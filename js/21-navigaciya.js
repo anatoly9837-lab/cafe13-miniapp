@@ -511,6 +511,7 @@ function kbdHints(root) {
   [].forEach.call(root.querySelectorAll('input'), function (el) {
     if (kbdLine(el) && !el.hasAttribute('enterkeyhint')) el.setAttribute('enterkeyhint', 'done');
   });
+  kbdDone();   // перерисовка могла унести поле в фокусе — кнопка «Готово» не остаётся висеть без поля
 }
 document.addEventListener('keydown', function (ev) {
   // набор слога (тайский, бирманский, японский) Enter подтверждает слово — снимать фокус посреди набора нельзя
@@ -519,6 +520,56 @@ document.addEventListener('keydown', function (ev) {
   ev.target.blur();          // значение остаётся в поле: перерисовки нет, отправки нет
   tgHideKeyboard();
 });
+
+/* ── видимая «Готово» для полей БЕЗ клавиши возврата (слово владельца 01.12.2026, Cafe13KPG#1175) ──
+   «Нужна кнопка типа "окей", которая заканчивает ввод, убирает фокус и скрывает клавиатуру; так же для подобных вводов».
+   Способ выше опирается на клавишу возврата, а её нет у цифровой клавиатуры iPhone (inputmode numeric|decimal), и в
+   textarea она — перенос строки. Таким полям при фокусе — своя кнопка над клавиатурой: blur + hideKeyboard (9.1+).
+   Признак — СВОЙСТВО поля (тег и inputmode), не перечень id: новое цифровое поле получит кнопку само. Обычному
+   текстовому полю кнопки НЕТ: у него «Готово» на клавиатуре (enterkeyhint), вторая засоряла бы экран.
+   Кнопка одна на страницу и вне #view: перерисовка экрана её не стирает, а kbdDone() после неё прячет. */
+function kbdNoReturn(el) {
+  if (!el || el.disabled || el.readOnly) return false;
+  if (el.tagName === 'TEXTAREA') return true;
+  return el.tagName === 'INPUT' && /^(numeric|decimal)$/i.test(el.getAttribute('inputmode') || '');
+}
+var kbdBtn = null;
+function kbdPlace() {
+  // над клавиатурой: она сжимает visualViewport, а position:fixed считается от макета — разница и есть её высота
+  var vv = window.visualViewport;
+  kbdBtn.style.bottom = (vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0) + 'px';
+}
+function kbdDone() {
+  var on = kbdNoReturn(document.activeElement);
+  if (!kbdBtn) {
+    if (!on) return;
+    kbdBtn = document.createElement('button');
+    kbdBtn.type = 'button';
+    kbdBtn.id = 'kbd-done';
+    kbdBtn.className = 'btn mini';
+    kbdBtn.textContent = slovo('kbd.done');
+    // нажатие не уводит фокус само: иначе focusout спрятал бы кнопку раньше, чем дойдёт click
+    kbdBtn.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+    kbdBtn.addEventListener('touchstart', function (ev) { ev.preventDefault(); kbdOff(); }, { passive: false });
+    kbdBtn.addEventListener('click', kbdOff);
+    document.body.appendChild(kbdBtn);
+  }
+  kbdBtn.hidden = !on;
+  if (on) kbdPlace();
+}
+function kbdOff() {
+  var el = document.activeElement;
+  if (kbdNoReturn(el)) el.blur();   // значение остаётся: перерисовки и отправки нет
+  tgHideKeyboard();
+  kbdDone();
+}
+document.addEventListener('focusin', kbdDone);
+// после focusout фокус ещё не перешёл: судим на следующем такте, куда он пришёл
+document.addEventListener('focusout', function () { setTimeout(kbdDone, 0); });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', function () { if (kbdBtn && !kbdBtn.hidden) kbdPlace(); });
+  window.visualViewport.addEventListener('scroll', function () { if (kbdBtn && !kbdBtn.hidden) kbdPlace(); });
+}
 
 /* ── рабочие экраны в демонстрации (Cafe13KPG#409) ─────
    Вне Telegram девять экранов бара, кассы и «Людей» рисовали отказ по праву:

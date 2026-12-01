@@ -16886,6 +16886,140 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.ctx.close();
   }
 
+  /* ── видимая «Готово» для полей БЕЗ клавиши возврата (слово владельца 01.12.2026, Cafe13KPG#1175) ──
+     У цифровой клавиатуры iPhone (inputmode numeric|decimal) возврата нет — enterkeyhint подписывать нечего, Enter не
+     придёт; в textarea возврат — перенос строки. Таким полям при фокусе — кнопка #kbd-done: blur + hideKeyboard (9.1+).
+     klaviatura-gotovo-klass: КАЖДОЕ поле из ТЕКСТА клиента — кнопка видна ровно у класса (textarea; input с inputmode
+       numeric|decimal); у остальных (в т.ч. текстовое с enterkeyhint="done", починка 27.11) — НЕТ. Класс судит своя
+       таблица случая по атрибутам разметки, не kbdNoReturn клиента.
+     klaviatura-gotovo-tap: поле пополнения #tu-amount (жалоба владельца: «Сколько пополнить» = 1000) на настоящем пути
+       кошелёк → «Онлайн»: кнопка видна ГЛАЗАМИ (elementFromPoint), нажатие снимает фокус, 1000 остаётся, узел тот же,
+       запросов нет, hideKeyboard 1 раз, кнопка ушла; textarea — то же, и Enter в ней всё ещё перенос строки.
+     klaviatura-gotovo-vne-tg: то же вне Telegram — фокус снимается, hideKeyboard не зовётся.
+     ⚠ Браузер в контейнере — не iPhone: высота клавиатуры здесь 0, «над клавиатурой» видит только телефон. */
+  if (part(2)) {
+    const n = 'klaviatura-gotovo-klass';
+    const tags = [];
+    for (const f of KL.files) {
+      if (!f.file.startsWith('js/')) continue;
+      const re = /<(input|textarea)\b([^<]*)/g; let m;
+      while ((m = re.exec(f.text))) {
+        const a = m[2], at = `${f.file}:${f.text.slice(0, m.index).split('\n').length}`;
+        tags.push({ at, tag: m[1], id: (a.match(/\bid="([\w-]*)/) || [])[1] || '',
+                    type: m[1] === 'textarea' ? '' : ((a.match(/\btype="(\w+)"/) || [])[1] || ''),
+                    im: (a.match(/\binputmode="(\w+)"/) || [])[1] || '' });
+      }
+    }
+    // контроль починки 27.11 — однострочное текстовое с «Готово» на клавиатуре: второй кнопки у него быть не должно
+    tags.push({ at: 'случай', tag: 'input', id: 'kb-ctl', type: 'text', im: '', ekh: 'done' });
+    const cls = t => t.tag === 'textarea' || (t.tag === 'input' && (t.im === 'numeric' || t.im === 'decimal'));
+    const want = tags.filter(cls);
+    if (want.length < 40) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — полей класса в тексте клиента ${want.length}, на 91ad0f8 было 45 (27 цифровых + 18 textarea): разбор ослеп`);
+    if (tags.length - want.length < 25) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — полей вне класса ${tags.length - want.length}, на 91ad0f8 было 28 (27 + контроль): контролю не на чем стоять`);
+    const s = await open(true, false, json(200, OWNER), null, null, null);
+    const got = await s.p.evaluate(async list => {
+      const v = document.getElementById('view');
+      v.insertAdjacentHTML('beforeend', '<div id="kb-box">' + list.map((t, i) => t.tag === 'textarea' ? `<textarea data-k="${i}"></textarea>`
+        : `<input data-k="${i}"${t.type ? ` type="${t.type}"` : ''}${t.im ? ` inputmode="${t.im}"` : ''}${t.ekh ? ` enterkeyhint="${t.ekh}"` : ''}>`).join('') + '</div>');
+      const out = [];
+      for (const el of document.querySelectorAll('#kb-box [data-k]')) {
+        el.focus();
+        await new Promise(r => setTimeout(r, 5));
+        const b = document.getElementById('kbd-done');
+        out.push(document.activeElement !== el ? 'нет фокуса' : !!(b && !b.hidden));
+      }
+      return out;
+    }, tags);
+    let on = 0;
+    tags.forEach((t, i) => {
+      const w = cls(t), d = `${t.at} #${t.id || '?'}[${t.tag}${t.type ? ' type=' + t.type : ''}${t.im ? ' inputmode=' + t.im : ''}]`;
+      if (got[i] === 'нет фокуса') return;           // файл, флажок — фокус в контейнере не всегда берут; класс их не содержит
+      if (w && got[i] === true) on += 1;
+      if (w && got[i] !== true) bad.push(`${n}: ${d} — при фокусе нет кнопки «Готово»: клавиатуру без возврата не убрать`);
+      if (!w && got[i] !== false) bad.push(`${n}: ${d} — кнопка «Готово» у поля, где возврат есть или клавиатуры нет`);
+    });
+    const lost = tags.filter((t, i) => cls(t) && got[i] === 'нет фокуса');
+    if (lost.length) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — не взяли фокус поля класса: ${lost.map(t => t.at).join(', ')}`);
+    if (got[tags.length - 1] !== false) bad.push(`${n}: контроль #kb-ctl (enterkeyhint="done") — ${got[tags.length - 1] === true ? 'вторая кнопка «Готово» у поля с возвратом' : 'не взял фокус'}`);
+    console.log(`${n}: полей в тексте клиента ${tags.length - 1}, класса ${want.length}, с кнопкой ${on}`);
+    if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+    await s.ctx.close();
+  }
+  // общая часть tap и vne-tg: пополнение «Онлайн», 1000 в поле, кнопка глазами, нажатие
+  const kbdTap = async (s, n, hkWant) => {
+    const seen = () => s.p.evaluate(() => {
+      const b = document.getElementById('kbd-done');
+      if (!b || b.hidden) return { on: false, text: b && b.textContent };
+      const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return { on: r.width > 0 && document.elementFromPoint(x, y) === b, text: b.textContent, active: document.activeElement && document.activeElement.id };
+    });
+    await s.p.evaluate(() => { window.__hk = 0; Telegram.WebApp.hideKeyboard = function () { window.__hk += 1; }; });
+    if (!(await s.p.$('#tu-amount'))) { bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — форма пополнения без #tu-amount`); return; }
+    if (await s.p.getAttribute('#tu-amount', 'inputmode') !== 'decimal') bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — #tu-amount уже не цифровое поле`);
+    if ((await seen()).on) bad.push(`${n}: кнопка «Готово» видна без фокуса в поле`);
+    await s.p.focus('#tu-amount');
+    await s.p.fill('#tu-amount', '1000');
+    await s.p.evaluate(() => { document.getElementById('tu-amount').__mine = 1; });
+    const a = await seen();
+    if (!a.on) bad.push(`${n}: фокус в «Сколько пополнить» — кнопки «Готово» не видно глазами`);
+    if (a.on && a.text !== 'Готово') bad.push(`${n}: на кнопке «${a.text}», ждали «Готово»`);
+    const before = s.calls.length, scr = await s.p.evaluate(() => current);
+    if (a.on) {
+      await s.p.click('#kbd-done');
+      await s.p.waitForTimeout(80);
+      const r = await s.p.evaluate(() => { const el = document.getElementById('tu-amount');
+        return { focus: document.activeElement === el, same: !!(el && el.__mine), v: el && el.value, current, hk: window.__hk }; });
+      if (r.focus) bad.push(`${n}: «Готово» не сняла фокус с поля — клавиатура осталась бы`);
+      if (!r.same) bad.push(`${n}: «Готово» перерисовала экран — поле подменено`);
+      if (r.v !== '1000') bad.push(`${n}: после «Готово» в поле «${r.v}», ждали 1000`);
+      if (r.current !== scr) bad.push(`${n}: «Готово» увела с экрана на ${r.current}`);
+      if (r.hk !== hkWant) bad.push(`${n}: hideKeyboard позван ${r.hk} раз, ждали ${hkWant}`);
+      if (s.calls.length !== before) bad.push(`${n}: «Готово» отправила запросы: ${s.calls.slice(before).map(c => c.method + ' ' + c.url).join('; ')}`);
+      if ((await seen()).on) bad.push(`${n}: после «Готово» кнопка осталась на экране`);
+    }
+    // textarea: Enter — перенос строки (кнопка его не отнимает), «Готово» снимает фокус
+    await s.p.evaluate(() => { document.getElementById('view').insertAdjacentHTML('beforeend', '<textarea id="kb-ta2"></textarea>'); });
+    await s.p.focus('#kb-ta2');
+    await s.p.keyboard.type('a');
+    await s.p.keyboard.press('Enter');
+    await s.p.keyboard.type('b');
+    const t = await seen();
+    if (!t.on) bad.push(`${n}: фокус в textarea — кнопки «Готово» не видно`);
+    if (await s.p.evaluate(() => document.getElementById('kb-ta2').value) !== 'a\nb') bad.push(`${n}: Enter в textarea больше не переносит строку`);
+    if (t.on) {
+      await s.p.click('#kbd-done');
+      await s.p.waitForTimeout(80);
+      if (await s.p.evaluate(() => document.activeElement && document.activeElement.id) === 'kb-ta2') bad.push(`${n}: «Готово» не сняла фокус с textarea`);
+    }
+  };
+  if (part(2)) {
+    const n = 'klaviatura-gotovo-tap';
+    const g = clone(OWNER); g.membership_active = false; g.membership = null; g.memberships = []; g.roles = [];
+    const s = await open(true, true, json(200, g), null, null, null, q => {
+      if (q.url().endsWith('/topup/requests/mine')) return json(200, { requests: [], history: [] });
+      return undefined;
+    });
+    if (await s.p.$('#wallet')) { await s.p.click('#wallet'); await s.p.waitForTimeout(200); }
+    await s.p.evaluate(() => { const e = document.querySelector('[data-action="tu-online"]'); if (e) e.click(); });
+    await s.p.waitForTimeout(250);
+    if (!(await s.p.evaluate(() => inTelegram() && Telegram.WebApp.isVersionAtLeast('9.1')))) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — страница не в Telegram 9.1+`);
+    await kbdTap(s, n, 1);
+    if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+    await s.ctx.close();
+  }
+  if (part(2)) {
+    const n = 'klaviatura-gotovo-vne-tg';
+    const s = await open(false, false, json(200, OWNER), null, null, null);
+    await s.p.evaluate(() => { go('topup'); });
+    await s.p.waitForTimeout(150);
+    await s.p.evaluate(() => { const e = document.querySelector('[data-action="tu-online"]'); if (e) e.click(); });
+    await s.p.waitForTimeout(250);
+    if (await s.p.evaluate(() => inTelegram())) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — страница считает себя внутри Telegram`);
+    await kbdTap(s, n, 0);
+    if (s.errs.length) bad.push(`${n}: ошибки страницы ${s.errs.join('; ')}`);
+    await s.ctx.close();
+  }
+
   // Пять join-заглушек — в реестре; блок, не дошедший до регистрации, — не «сверено».
   // Cafe13KPG#209: на вложенном экране ровно одна вкладка несёт aria-current — вкладка его родителя по цепочке «назад»
   // (tabOf, js/21). Выбор вкладки судит node tools/vkladka-roditelya.cjs; здесь — что выбор доходит до DOM (render).
