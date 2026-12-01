@@ -6209,6 +6209,61 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.ctx.close();
   }
 
+  // Cafe13KPG#1173 (находка владельца 01.12: «Текст вылазит за карточку»): «Не хватает N ฿» в строке меню — внутри
+  // плашки на узком окне. Случай владельца: «Китайский чай», «Какао от шефа» 270 ฿, на счёте 0. Контроль — тот же
+  // экран при достаточном счёте: «Купить» внутри и в одну строку (правка не тронула обычную кнопку).
+  if (part(1)) {
+    const TEA = { id: 13, title: 'Китайский чай', is_active: true, is_open: true };
+    const DLINNOE = 'Пуэр выдержанный с горного склона провинции Юньнань';
+    const KAKAO = t => [{ id: 31, group: 'Напитки', title: t, about: 'На молоке, с корицей', full_text: '',
+                          price: '270.00', mins: 4, is_alcohol: false, sort: 1, photo_file_id: null }];
+    // Колонка .barside: первая кнопка («Не хватает» или «Купить») и «в заказ». Судим каждую: внутри плашки, внутри
+    // своей колонки и не наезжает на блок имени (колонка прижата вправо — переполнение уходит влево, на имя, а не за
+    // правый край; края плашки этого не видят, Cafe13KPG#1173, возврат ревью miniapp#559).
+    const edge = s => s.p.evaluate(() => {
+      const b = document.querySelector('#view [data-go="topup"], #view [data-action="buy:31"]');
+      const c = b && b.closest('.card'), side = b && b.parentElement, dn = c && c.querySelector('.drinkbtn');
+      if (!c || !side || !dn) return null;
+      const k = c.getBoundingClientRect(), sd = side.getBoundingClientRect(), d = dn.getBoundingClientRect();
+      const box = x => { const r = x.getBoundingClientRect();
+        return { t: x.textContent, l: r.left, r: r.right, h: r.height, clip: x.scrollWidth > x.clientWidth }; };
+      // сумма с «฿» — одной строкой: перенос внутри неё («270» / «฿») читается хуже, чем вылезшая кнопка
+      const tn = b.firstChild, at = tn && tn.nodeType === 3 ? tn.data.search(/[0-9][0-9 \u00a0\u202f]* ฿$/) : -1;
+      let tops = 0;
+      if (at >= 0) { const g = document.createRange(); g.setStart(tn, at); g.setEnd(tn, tn.data.length);
+                     tops = new Set([...g.getClientRects()].map(x => Math.round(x.top))).size; }
+      const add = side.querySelector('[data-action="cart-add:31"]');
+      return { main: box(b), add: add && box(add), cl: k.left, cr: k.right, sl: sd.left, sr: sd.right, dr: d.right, tx: (dn.querySelector('.col') || dn).getBoundingClientRect().width, tops };
+    });
+    for (const [n, bal, word, title] of [['knopka-v-plashke', 0, 'Не хватает 270 ฿', 'Какао от шефа'],
+                                          ['knopka-v-plashke-kontrol', 3170, 'Купить', 'Какао от шефа'],
+                                          ['knopka-v-plashke-dlinnoe', 0, 'Не хватает 270 ฿', DLINNOE],
+                                          ['knopka-v-plashke-dlinnoe-kontrol', 3170, 'Купить', DLINNOE]]) {
+      const s = await open(true, true, json(200, Object.assign(clone(OWNER), { balance: bal })), null, null, null,
+        bar({ dirs: DIR(true, [TEA]), menu: json(200, KAKAO(title)) }));
+      await toBar(s, 13); await s.p.waitForTimeout(300);
+      for (const w of [320, 360, 390]) {
+        await s.p.setViewportSize({ width: w, height: 844 }); await s.p.waitForTimeout(150);
+        const e = await edge(s);
+        if (!e) { bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — окно ${w}: нет кнопки «${word}» в колонке плашки`); continue; }
+        if (!e.add) { bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — окно ${w}: нет «в заказ» в колонке`); continue; }
+        if (e.main.t !== word) bad.push(`${n}: окно ${w}: кнопка «${e.main.t}», ждали «${word}»`);
+        for (const [x, nm] of [[e.main, word], [e.add, 'в заказ']]) {
+          if (x.r > e.cr + 0.5 || x.l < e.cl - 0.5) bad.push(`${n}: окно ${w}: «${nm}» за краем плашки (кнопка ${x.l}…${x.r}, плашка ${e.cl}…${e.cr})`);
+          if (x.r > e.sr + 0.5 || x.l < e.sl - 0.5) bad.push(`${n}: окно ${w}: «${nm}» шире своей колонки (кнопка ${x.l}…${x.r}, колонка ${e.sl}…${e.sr})`);
+          if (x.l < e.dr - 0.5) bad.push(`${n}: окно ${w}: «${nm}» наезжает на имя (кнопка от ${x.l}, имя до ${e.dr})`);
+          if (x.clip) bad.push(`${n}: окно ${w}: текст «${nm}» обрезан`);
+        }
+        // Имени остаётся место: колонка кнопок держит нижнюю границу (min-content), и если «Не хватает» перестанет
+        // переноситься, колонка раздуется и задавит имя до ~34px на 320 (замер 01.12; с переносом — 74 и 92px).
+        if (e.tx < 60) bad.push(`${n}: окно ${w}: имени осталось ${Math.round(e.tx)}px — колонка кнопок задавила его`);
+        if (!bal && e.tops !== 1) bad.push(`${n}: окно ${w}: сумма «270 ฿» ${e.tops ? 'разорвана переносом' : 'не найдена в тексте кнопки — ПРОВЕРКА НЕ ВЫПОЛНЕНА'}`);
+        if (bal && e.main.h > 39) bad.push(`${n}: окно ${w}: «Купить» не в одну строку (высота ${e.main.h})`);
+      }
+      await s.ctx.close();
+    }
+  }
+
   // Сети нет — сохранённый пропуск этого человека виден на экране сбоя.
   if (part(1)) for (const [name, me, saved, show] of [
     ['offline-pass', 'abort', SAVED, true],
