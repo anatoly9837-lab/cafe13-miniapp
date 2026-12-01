@@ -732,17 +732,18 @@ else
     verdict 'вложенный экран отмечает вкладку родителя по цепочке «назад»' "$rc"
 fi
 
-# ── 21. vm-приборы экранов чая и календаря — chay-dolya, kalendar-vybor, chay-provodka (приговор) ──
+# ── 21. vm-приборы экранов чая и календаря — chay-dolya, kalendar-vybor, chay-provodka, chay-opisanie (приговор) ──
 # miniapp#530: три прибора лежали в tools/, а ворота их не звали (grep по этому файлу давал 0) — правка,
 # которая их краснит, проходила зелёной. Каждый идёт долю секунды, без docker и сети; коды 0/1/2 —
 # зелёное/КРАСНОЕ/не выполнено (Cafe13KPG#1137: упавший случай — 2, а не КРАСНОЕ).
 # Дерево без прибора — «НЕ ВЫПОЛНЕНО», а не зелёное: пропажа прибора не должна молча снимать проверку.
-step '21. vm-приборы чая и календаря — chay-dolya, kalendar-vybor, chay-provodka (приговор)'
-for p in chay-dolya.cjs kalendar-vybor.cjs chay-provodka.cjs; do
+step '21. vm-приборы чая и календаря — chay-dolya, kalendar-vybor, chay-provodka, chay-opisanie (приговор)'
+for p in chay-dolya.cjs kalendar-vybor.cjs chay-provodka.cjs chay-opisanie.cjs; do
     case "$p" in
       chay-dolya.cjs)     what='доля клуба и грань входа teaHold (шаг 42), подача ждёт кадр';;
       kalendar-vybor.cjs) what='календарь «выбрать время»: закрытые полосы, живая занятость /master/slot-busy';;
       chay-provodka.cjs)  what='проводка адресов каталога и очереди карточек мастеров (шаг 42)';;
+      chay-opisanie.cjs)  what='описание teaApply/teaHold не длиннее 2000 знаков сервера, счётчик у поля (Cafe13KPG#1168)';;
     esac
     if [ ! -f "$T/tools/$p" ]; then
         echo "⚠ в дереве нет tools/$p — $what НЕ СУДИЛОСЬ"; [ "$rc_total" -eq 0 ] && rc_total=2; continue

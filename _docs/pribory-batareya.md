@@ -70,7 +70,7 @@
 | `keys.py`, `chasy-opisi.cjs`, `live-svod.cjs`, `ids-clean.cjs` | `live.cjs` только в комментариях и строках-образцах |
 
 Признак не нашёл ничего: `api-on.cjs`, `api-roles.cjs`, `api-roles.py`, `bez-zova.py`, `chay-broni.cjs`,
-`chay-dolya.cjs`, `chay-provodka.cjs`, `chay-svoya.cjs`, `check-opis.py`, `check-sostav.py`, `check-stages.py`,
+`chay-dolya.cjs`, `chay-opisanie.cjs`, `chay-provodka.cjs`, `chay-svoya.cjs`, `check-opis.py`, `check-sostav.py`, `check-stages.py`,
 `imena-ascii.py`, `kalendar-vybor.cjs`, `kassa-vid.cjs`, `klient.cjs`, `klient.py`, `pometki-do-sborki.py`,
 `recepty-index.py`, `reestr-oblika.py`, `sverka-recepta.py`, `svyaz-kadrov.py`, `v-oblasti.py`, `hooks/pre-push`.
 ⚠ `check-opis.py` и `check-stages.py` ходят в сеть (`curl` на Pages): батарею не занимают, но сеть нужна.
