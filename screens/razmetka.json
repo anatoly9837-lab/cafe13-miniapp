@@ -1,19 +1,19 @@
 {
- "снято": "2026-11-29T21:26:51.180Z",
+ "снято": "2026-12-01T12:57:54.494Z",
  "слепки_страницы": {
-  "index.html": "772a4327d100f14507bf1c84efd69ca08ff878bdcbd46e470635e3f1237a62f7",
+  "index.html": "03957232a892dce0c4b41ae1f086282e8215a7c5f50b59698e45fa4f5288b796",
   "https://telegram.org/js/telegram-web-app.js": "— вне дерева (сеть)",
   "https://fonts.googleapis.com/css2?family=Prata&family=Golos+Text:wght@400;500;600;700&display=swap": "— вне дерева (сеть)",
-  "styles.css": "2ca2c5bc63a151ff14ab5fe436b086f8908348377367fde2ea94f747c4abf657",
+  "styles.css": "d954e28f48ecd81605f2696a406e3e60085942671ef15e7a55c5e8f6809a414b",
   "img/watermark.png": "cc8106ff2e9909d6d8c29086468f6d7fbc5b8576efe8997914d6e0d4da65abea",
   "vendor/qrcode-1.4.4.js": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
-  "js/00-slova.js": "0bcea5aafc8dfc3ec995ac61000cd66d19302fd425859dd0f6b2c821308cbeba",
-  "js/01-osnova.js": "7dc9fb0b123c1e1e05df0d6990b4965bf9f262ac25a3683a46a837cb761b7097",
+  "js/00-slova.js": "ec8a248b1e1779af2e90f182ec4b45644d0bb4c28f0201fdff665304fcb3ac8a",
+  "js/01-osnova.js": "4d3c9a45ffa4c2e5a567051e7d4ae8793c635438e1cce99a299af440dfe28549",
   "js/02-chlenstvo.js": "ca3e9e1731e274ff41ae7d498ecf6fecb49cf5039024bab397a0f1f905bd4919",
   "js/03-propusk.js": "c147f361289e6d68ed1cee7eff2d9d7c1ee4419f01a8fd7aef868f0527c35325",
   "js/04-bar.js": "a615868bdab47fcd2cd1933f1c8c4b71eaf089e9a60f6627b0a96745ef8502b4",
   "js/05-kassa.js": "591dfe7a086684cf45f2affac3cb72bf45ab1d80b0b3f0db697a423d9ffb44f6",
-  "js/06-lyudi.js": "794e28977cb67e8fd93ee542b0b90d6b4af4ba74a1823eaf845491fa42c72ad3",
+  "js/06-lyudi.js": "0a560b81f0244d4a39d744e63e47ac85647bf7d8cf20ad796fe1a131a2c6ded5",
   "js/07-mastera.js": "b47bd76bf1fa3f51b8148a864a25a6aba0ca838205db6fbdff431a14bce92b6a",
   "js/08-kartochki.js": "f9d7680ea0f84872a3fee2526c84bca5d6595e39e860c2cc5550b44b57bf70b9",
   "js/09-afisha.js": "57f6af336680e9ad56191172a6a65a49ff13c8b53b5e654cb321a10103ea83a7",
@@ -27,9 +27,9 @@
   "js/17-ekrany-upravlenie.js": "349bb3adf1f67f9fb24627c7074d721ed8f2e80134ade88d271abe064a7ee940",
   "js/18-ekrany-mastera.js": "f3380e4b4050e02fb5b8c3b462020952742be4b5e264a5e3be45a69266f25d03",
   "js/19-ekrany-lyudi.js": "8b1561bd88cb3070f158bf41a495e7e66aebd589b5542dced0f3ae902684bb55",
-  "js/20-ekrany-sluzhebnye.js": "521f81e039268a47c40df607862c5772b34e75f92fa39b1e98afdae4c58d8bb8",
-  "js/21-navigaciya.js": "13ee1f88484afef3b674efab1a3733ae5cc040089118be4653400998b07f9c7f",
-  "js/22-ekrany-chay.js": "8fa4fcf4a1c5ff082d713c8927dafd5be84f30aafd63f1a540c4059153792804",
+  "js/20-ekrany-sluzhebnye.js": "9d55a0f31c1c3115ad5cd62ec594d195519d4d2d4870b276e12e8d1704bbe744",
+  "js/21-navigaciya.js": "4c29d03919325b9623e6f443d8ad398c6b67d3d0692fe21d0807df5b20b70c3d",
+  "js/22-ekrany-chay.js": "8cf1544bc967f6ce62a1ea619772054e2e6f61288098f492589fd32d5bcb7c0e",
   "js/23-kalendar.js": "6eb1aaceeecc48f5e31128af3cd86e30ab1da0c04142ff8716bfe88466272f53",
   "js/22-zapusk.js": "24afbbfb235bf813e619fada3c61e35538f8231fec37c860c10dbdd00c316bcc"
  },
@@ -55,7 +55,7 @@
    "слепок": "jkgjnakkehdemeac"
   }
  },
- "свод_слепков": "af59fbb6ef6345a04e26e909330e2ddefa354132a29a66eb8b5da031238b43a9",
+ "свод_слепков": "99805796aa3ff0cf6f8f944d9ea2ed5994b3701883916198a01abe97c1ca982f",
  "область": "вся отрисованная страница — шапка оболочки, #view и вкладки. Класс ОБОЛОЧКИ есть на каждом экране, и его присутствие об экране ничего не доказывает: сверка это печатает",
  "предел": "ОДИН снятый вид каждого экрана. Состояния рецепта (отказ, пусто, отправка, вспышка) опись не снимает, и класс, живущий только в них, сверке «не измерен», а не зелёный",
  "экраны": {
@@ -3510,8 +3510,8 @@
      "видимых": 1
     },
     "small": {
-     "всего": 5,
-     "видимых": 5
+     "всего": 6,
+     "видимых": 6
     },
     "card": {
      "всего": 2,
@@ -3810,8 +3810,8 @@
      "видимых": 1
     },
     "small": {
-     "всего": 4,
-     "видимых": 4
+     "всего": 5,
+     "видимых": 5
     },
     "card": {
      "всего": 4,
