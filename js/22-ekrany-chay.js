@@ -452,6 +452,19 @@ function teaGrab() {
     THF.title = teaVal('thf-title'); THF.about = teaVal('thf-about'); THF.seats = teaVal('thf-seats'); THF.entry = teaVal('thf-entry');
   }
 }
+/* Предел описания — СЕРВЕРНЫЙ (Cafe13KPG#1168): cafe13-api 1740f06, tea.py NewCard.about и master.py NewMasterRequest.about —
+   Field(max_length=2000). Без него подача длиннее уходила и возвращалась автоматическим 422 FastAPI, а человек видел «код 422»
+   (замер стенда 01.12.2026: 2000 → 201, 2001 → 422). Pydantic считает кодовые точки: пара суррогатов (эмодзи) — один знак,
+   поэтому не String.length. maxlength у textarea НЕ ставится: он режет вставку молча и считает UTF-16 — 2000 чашек 🍵,
+   которые сервер примет, обрезал бы до 1000. Вместо него счётчик у поля и своя проверка до отправки (tools/chay-opisanie.cjs). */
+var TEA_ABOUT_MAX = 2000;
+function teaAboutLen(s) { return String(s || '').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '_').length; }
+function teaAboutOver(s) { return Math.max(0, teaAboutLen(s) - TEA_ABOUT_MAX); }
+function teaAboutLong(s) { return slovo('tea.about.long', { max: TEA_ABOUT_MAX, n: teaAboutOver(s) }); }
+function teaAboutLine(s) {
+  var o = teaAboutOver(s); return o ? teaDeny(teaAboutLong(s))
+    : '<span class="small">' + esc(slovo('tea.about.left', { n: TEA_ABOUT_MAX - teaAboutLen(s), max: TEA_ABOUT_MAX })) + '</span>';
+}
 function teaMins() { var h = Number(TAF.h || 0), m = Number(TAF.m || 0); return Math.floor(h) === h && Math.floor(m) === m && h >= 0 && m >= 0 ? h * 60 + m : NaN; }
 // доля клуба под ценой/входом: ВСЕГДА при цене ≥ доли; ниже — отказ у поля до нажатия (teaHold C4/C5, teaApply A4c/A12)
 function teaShareLine(v, low) {   // low: 'hold' — грань входа заявки, 'apply' — грань цены карточки
@@ -470,6 +483,11 @@ document.addEventListener('input', function (ev) {
   }
   if (t.id === 'ttm-note') TTM.note = t.value;     // T8: набранное переживает перерисовку
   if (t.id === 'tbr-note') TBQ.note = t.value;     // U2: «Слова гостю» переживают перерисовку ответом очереди (находка arhitektor34)
+  // счётчик описания идёт за набором без перерисовки (Cafe13KPG#1168)
+  if (t.id === 'taf-about' || t.id === 'thf-about') {
+    if (t.id === 'taf-about') TAF.about = t.value; else THF.about = t.value;
+    var ab = document.getElementById(t.id + '-left'); if (ab) ab.innerHTML = teaAboutLine(t.value);
+  }
   if (t.id === 'taf-price') {
     TAF.price = t.value;
     var bx = document.getElementById('taf-share'); if (bx) bx.innerHTML = teaShareLine(TAF.price, 'apply');
@@ -518,7 +536,7 @@ function teaHoldSend() {
   teaGrab();
   var pick = teaPick('teaHold', THF.stale);
   THF.deny = ''; THF.money = false;
-  THF.err = !THF.title.trim() ? slovo('tea.hold.noTitle') : '';
+  THF.err = !THF.title.trim() ? slovo('tea.hold.noTitle') : teaAboutOver(THF.about) ? teaAboutLong(THF.about) : '';
   if (THF.err || !teaHoldReady()) { render(); return; }
   if (!LIVE) {
     FLASH = { text: slovo('tea.hold.done'), note: slovo('tea.demoNote') }; haptic('ok'); go('home'); return;
@@ -544,6 +562,7 @@ function teaApplySend() {
   TAF.deny = '';
   var s = TEA.share, p = String(TAF.price).trim(), mins = teaMins();
   TAF.err = !TAF.about.trim() ? slovo('tea.apply.noAbout')
+    : teaAboutOver(TAF.about) ? teaAboutLong(TAF.about)
     : !/^\d+(\.\d+)?$/.test(p) || typeof s === 'number' && Number(p) < s ? slovo('tea.apply.priceLow', { share: typeof s === 'number' ? money(s) : '…' })
     : !(mins > 0) ? slovo('tea.apply.noDur') : '';
   if (TAF.err || TAF.busy) { render(); return; }
@@ -829,6 +848,7 @@ Object.assign(SCREENS, {
       '<div class="card"><div class="col">' +
         '<div class="field"><label for="taf-about">' + esc(slovo('tea.apply.about')) + '</label>' +
           '<textarea id="taf-about" rows="5">' + esc(TAF.about) + '</textarea>' +
+          '<span id="taf-about-left">' + teaAboutLine(TAF.about) + '</span>' +
           '<span class="small">' + esc(slovo('tea.apply.aboutNote')) + '</span></div>' +
         '<div class="field"><label for="taf-price">' + esc(slovo('tea.apply.price')) + '</label>' +
           '<input id="taf-price" inputmode="decimal" value="' + esc(TAF.price) + '">' +
@@ -853,6 +873,7 @@ Object.assign(SCREENS, {
       '<div class="card"><div class="col">' +
         '<div class="field"><label for="thf-title">' + esc(slovo('tea.hold.title')) + '</label><input id="thf-title" value="' + esc(THF.title) + '"></div>' +
         '<div class="field"><label for="thf-about">' + esc(slovo('tea.hold.about')) + '</label><textarea id="thf-about" rows="4">' + esc(THF.about) + '</textarea>' +
+          '<span id="thf-about-left">' + teaAboutLine(THF.about) + '</span>' +
           '<span class="small">' + esc(slovo('tea.hold.aboutNote')) + '</span></div>' +
         '<div class="field"><label for="thf-seats">' + esc(slovo('tea.hold.seats')) + '</label><input id="thf-seats" inputmode="numeric" value="' + esc(THF.seats) + '">' +
           '<span class="small">' + esc(slovo('tea.hold.seatsNote')) + '</span></div>' +
