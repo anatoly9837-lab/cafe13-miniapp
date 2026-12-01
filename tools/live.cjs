@@ -6209,6 +6209,43 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     await s.ctx.close();
   }
 
+  // Cafe13KPG#1173 (находка владельца 01.12: «Текст вылазит за карточку»): «Не хватает N ฿» в строке меню — внутри
+  // плашки на узком окне. Случай владельца: «Китайский чай», «Какао от шефа» 270 ฿, на счёте 0. Контроль — тот же
+  // экран при достаточном счёте: «Купить» внутри и в одну строку (правка не тронула обычную кнопку).
+  if (part(1)) {
+    const TEA = { id: 13, title: 'Китайский чай', is_active: true, is_open: true };
+    const KAKAO = [{ id: 31, group: 'Напитки', title: 'Какао от шефа', about: 'На молоке, с корицей', full_text: '',
+                     price: '270.00', mins: 4, is_alcohol: false, sort: 1, photo_file_id: null }];
+    const edge = s => s.p.evaluate(() => {
+      const b = document.querySelector('#view [data-go="topup"], #view [data-action="buy:31"]');
+      const c = b && b.closest('.card');
+      if (!c) return null;
+      const r = b.getBoundingClientRect(), k = c.getBoundingClientRect();
+      // сумма с «฿» — одной строкой: перенос внутри неё («270» / «฿») читается хуже, чем вылезшая кнопка
+      const tn = b.firstChild, at = tn && tn.nodeType === 3 ? tn.data.search(/[0-9][0-9 \u00a0\u202f]* ฿$/) : -1;
+      let tops = 0;
+      if (at >= 0) { const g = document.createRange(); g.setStart(tn, at); g.setEnd(tn, tn.data.length);
+                     tops = new Set([...g.getClientRects()].map(x => Math.round(x.top))).size; }
+      return { t: b.textContent, br: r.right, bl: r.left, cr: k.right, cl: k.left, h: r.height, clip: b.scrollWidth > b.clientWidth, tops };
+    });
+    for (const [n, bal, word] of [['knopka-v-plashke', 0, 'Не хватает 270 ฿'], ['knopka-v-plashke-kontrol', 3170, 'Купить']]) {
+      const s = await open(true, true, json(200, Object.assign(clone(OWNER), { balance: bal })), null, null, null,
+        bar({ dirs: DIR(true, [TEA]), menu: json(200, KAKAO) }));
+      await toBar(s, 13); await s.p.waitForTimeout(300);
+      for (const w of [320, 360, 390]) {
+        await s.p.setViewportSize({ width: w, height: 844 }); await s.p.waitForTimeout(150);
+        const e = await edge(s);
+        if (!e) { bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — окно ${w}: нет кнопки «${word}» в плашке`); continue; }
+        if (e.t !== word) bad.push(`${n}: окно ${w}: кнопка «${e.t}», ждали «${word}»`);
+        if (e.br > e.cr + 0.5 || e.bl < e.cl - 0.5) bad.push(`${n}: окно ${w}: кнопка за краем плашки (кнопка ${e.bl}…${e.br}, плашка ${e.cl}…${e.cr})`);
+        if (e.clip) bad.push(`${n}: окно ${w}: текст кнопки обрезан`);
+        if (!bal && e.tops !== 1) bad.push(`${n}: окно ${w}: сумма «270 ฿» ${e.tops ? 'разорвана переносом' : 'не найдена в тексте кнопки — ПРОВЕРКА НЕ ВЫПОЛНЕНА'}`);
+        if (bal && e.h > 39) bad.push(`${n}: окно ${w}: «Купить» не в одну строку (высота ${e.h})`);
+      }
+      await s.ctx.close();
+    }
+  }
+
   // Сети нет — сохранённый пропуск этого человека виден на экране сбоя.
   if (part(1)) for (const [name, me, saved, show] of [
     ['offline-pass', 'abort', SAVED, true],

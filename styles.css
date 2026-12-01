@@ -515,6 +515,12 @@ body.has-main .dup-main { display: none; }
   color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .drinkbtn { display: flex; align-items: flex-start; gap: 12px; flex: 1 1 auto; min-width: 0; }
+/* Кнопка нехватки в строке меню (Cafe13KPG#1173): правая колонка ужимается, и «Не хватает 270 ฿» на узком окне
+   переносится по словам, а не вылезает за край плашки; balance держит «270 ฿» одной строкой (иначе на окне 390
+   «฿» уходит одна). Только .quiet в .barside: «Купить» и «в заказ» не тронуты (кадр контроля побайтно тот же),
+   а сами .btn.quiet/.btn.mini живут в 122 и 22 местах вызова. Порядок нарочно: text-wrap — сокращение и сбросил бы
+   режим переноса; white-space после него держит перенос и там, где text-wrap не знают. */
+.barside .btn.quiet { text-wrap: balance; white-space: normal; }
 
 .stepper { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 .stepper button {

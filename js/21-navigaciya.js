@@ -156,7 +156,7 @@ function barRow(d) {
           '<span class="small clamp1">' + esc(d.about) + '</span>' +
           '<b class="num">' + money(d.price) + ' ฿</b></span>' +
       '</button>' +
-      '<span class="col" style="gap:6px;align-items:flex-end">' + buyBtn(d) +
+      '<span class="col barside" style="gap:6px;align-items:flex-end">' + buyBtn(d) +
         (n ? stepper(d) : '<button type="button" class="btn ghost mini" data-action="cart-add:' + esc(d.id) + '">в заказ</button>') +
       '</span>' +
     '</div></div>';
