@@ -16915,7 +16915,7 @@ const MINE = ONLY ? Number(ONLY[0]) : 0;
     const cls = t => t.tag === 'textarea' || (t.tag === 'input' && (t.im === 'numeric' || t.im === 'decimal'));
     const want = tags.filter(cls);
     if (want.length < 40) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — полей класса в тексте клиента ${want.length}, на 91ad0f8 было 45 (27 цифровых + 18 textarea): разбор ослеп`);
-    if (tags.length - want.length < 40) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — полей вне класса ${tags.length - want.length}: контролю не на чем стоять`);
+    if (tags.length - want.length < 25) bad.push(`${n}: ПРОВЕРКА НЕ ВЫПОЛНЕНА — полей вне класса ${tags.length - want.length}, на 91ad0f8 было 28 (27 + контроль): контролю не на чем стоять`);
     const s = await open(true, false, json(200, OWNER), null, null, null);
     const got = await s.p.evaluate(async list => {
       const v = document.getElementById('view');
