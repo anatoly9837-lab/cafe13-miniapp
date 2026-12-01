@@ -929,5 +929,5 @@ button.daynote { display: block; width: 100%; text-align: left; background: none
 
 /* «Готово» над клавиатурой без клавиши возврата — цифровые поля и textarea (Cafe13KPG#1175, js/21-navigaciya.js kbdDone).
    bottom ставит kbdPlace по visualViewport; выше вкладок (z-index 10), справа — где на iPhone «Готово» и ждут */
-#kbd-done { position: fixed; right: 12px; bottom: 0; z-index: 30; margin-bottom: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+#kbd-done { position: fixed; right: 12px; bottom: 0; z-index: 30; margin-bottom: 8px; }
 #kbd-done[hidden] { display: none; }
