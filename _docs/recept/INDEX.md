@@ -76,7 +76,7 @@
 | `42` | `sostav-dovody` | — | 3991 | 2 | 0 |
 | `42` | `sostav` | — | 13903 | 4 | 0 |
 | `42` | `teaApply-dovody` | — | 4738 | 11 | 0 |
-| `42` | `teaApply` | — | 7174 | 6 | 20 |
+| `42` | `teaApply` | — | 8306 | 6 | 20 |
 | `42` | `teaBook-dovody` | — | 6497 | 10 | 0 |
 | `42` | `teaBook` | — | 11670 | 7 | 18 |
 | `42` | `teaBookReq-dovody` | — | 3128 | 6 | 0 |
@@ -84,7 +84,7 @@
 | `42` | `teaBooks-dovody` | — | 3059 | 4 | 0 |
 | `42` | `teaBooks` | — | 10113 | 6 | 11 |
 | `42` | `teaHold-dovody` | — | 7902 | 11 | 0 |
-| `42` | `teaHold` | — | 14488 | 8 | 21 |
+| `42` | `teaHold` | — | 15410 | 8 | 21 |
 | `42` | `teaJoin-dovody` | — | 3670 | 8 | 0 |
 | `42` | `teaJoin` | — | 7294 | 6 | 20 |
 | `42` | `teaMaster-dovody` | — | 3339 | 6 | 0 |
